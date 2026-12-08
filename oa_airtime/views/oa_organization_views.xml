@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_oa_organization_form" model="ir.ui.view">
+        <field name="name">oa.organization.form</field>
+        <field name="model">oa.organization</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_open_invite_member" string="Invite Member" type="object"
+                            class="oe_highlight" invisible="not id"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="code"/>
+                            <field name="partner_id"/>
+                            <field name="currency_id"/>
+                        </group>
+                        <group>
+                            <field name="kyc_state"/>
+                            <field name="active"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Members">
+                            <field name="member_ids">
+                                <list editable="bottom">
+                                    <!-- No inline user creation: that makes an internal (backend) user.
+                                         New people come in through Invite Member as portal users. -->
+                                    <field name="user_id" options="{'no_create': True}"/>
+                                    <field name="role"/>
+                                    <field name="is_approver"/>
+                                    <field name="per_txn_limit"/>
+                                    <field name="daily_send_limit"/>
+                                    <field name="monthly_send_limit"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Approvals">
+                            <group>
+                                <field name="approval_required"/>
+                                <field name="approval_min_amount" invisible="not approval_required"/>
+                            </group>
+                            <div class="text-muted">
+                                Sends are approved by members ticked as Approver on the Members tab, in the
+                                portal. Super admins can approve any send. Nobody can approve their own.
+                            </div>
+                        </page>
+                        <page string="Alerts">
+                            <group>
+                                <field name="low_balance_threshold"/>
+                                <field name="low_balance_alerted"/>
+                            </group>
+                            <div class="text-muted">
+                                Org Admins and Finance members get one email when the available balance drops
+                                below this, and another only after it has been topped back up and drops again.
+                                Org Admins can also change it on their portal Wallet page.
+                            </div>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_oa_organization_member_invite_wizard_form" model="ir.ui.view">
+        <field name="name">oa.organization.member.invite.wizard.form</field>
+        <field name="model">oa.organization.member.invite.wizard</field>
+        <field name="arch" type="xml">
+            <form>
+                <group>
+                    <field name="organization_id" invisible="1"/>
+                    <field name="name"/>
+                    <field name="email"/>
+                    <field name="role"/>
+                </group>
+                <div class="text-muted">
+                    They'll get an email with a link to set their password and log in.
+                </div>
+                <footer>
+                    <button name="action_confirm" string="Send Invite" type="object" class="btn-primary"/>
+                    <button string="Cancel" special="cancel" class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_oa_organization_list" model="ir.ui.view">
+        <field name="name">oa.organization.list</field>
+        <field name="model">oa.organization</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="code"/>
+                <field name="name"/>
+                <field name="currency_id"/>
+                <field name="kyc_state"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_oa_organization" model="ir.actions.act_window">
+        <field name="name">Organizations</field>
+        <field name="res_model">oa.organization</field>
+        <field name="view_mode">list,form</field>
+    </record>
+</odoo>

@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="usage_report_email_body" name="Airtime: usage report email">
+        <div style="font-family:Arial,sans-serif;font-size:14px;color:#241a35;">
+            <p>Airtime usage for <strong t-esc="report.name"/> from <strong t-esc="payload['installation']['company']"/>
+                (<t t-esc="payload['installation']['url']"/>).</p>
+            <table cellpadding="6" style="border-collapse:collapse;font-size:13px;">
+                <tr style="background:#f3f0f8;text-align:left;">
+                    <th>Organization</th><th>Sends</th><th>Numbers sent</th><th>Failed</th><th>Delivered</th><th>Top-ups</th>
+                </tr>
+                <tr t-foreach="payload['organizations']" t-as="row" style="border-top:1px solid #ebe7f2;">
+                    <td><t t-esc="row['organization']"/> (<t t-esc="row['code']"/>)</td>
+                    <td t-esc="row['sends']"/>
+                    <td t-esc="row['numbers_sent']"/>
+                    <td t-esc="row['numbers_failed']"/>
+                    <td><t t-esc="'{:,.2f}'.format(row['amount_delivered'])"/> <t t-esc="row['currency']"/></td>
+                    <td><t t-esc="'{:,.2f}'.format(row['topups_approved'])"/> <t t-esc="row['currency']"/></td>
+                </tr>
+                <tr t-if="not payload['organizations']"><td colspan="6">No airtime was sent this month.</td></tr>
+            </table>
+            <p style="color:#7d7690;font-size:12px;">
+                The attached JSON has the full breakdown by network, send type and failure reason; the CSV has one row
+                per organization and network. Compare it with this installation's Africa's Talking app statement.
+            </p>
+        </div>
+    </template>
+
+    <record id="view_oa_usage_report_list" model="ir.ui.view">
+        <field name="name">oa.usage.report.list</field>
+        <field name="model">oa.usage.report</field>
+        <field name="arch" type="xml">
+            <list create="0" decoration-danger="state == 'failed'" decoration-muted="state == 'draft'">
+                <header>
+                    <button name="action_send_last_month" type="object" string="Send last month's report now" display="always"/>
+                </header>
+                <field name="name" string="Month"/>
+                <field name="organization_count" string="Organizations"/>
+                <field name="numbers_sent"/>
+                <field name="amount_delivered"/>
+                <field name="email_to"/>
+                <field name="sent_at"/>
+                <field name="state" widget="badge" decoration-success="state == 'sent'" decoration-danger="state == 'failed'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_oa_usage_report_form" model="ir.ui.view">
+        <field name="name">oa.usage.report.form</field>
+        <field name="model">oa.usage.report</field>
+        <field name="arch" type="xml">
+            <form create="0" edit="0">
+                <header>
+                    <button name="action_send" type="object" string="Send" class="btn-primary" invisible="state == 'sent'"/>
+                    <button name="action_resend" type="object" string="Send again" invisible="state != 'sent'"
+                            confirm="Send this month's report to Dibon again?"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_title"><h1><field name="name"/></h1></div>
+                    <div class="alert alert-danger" role="alert" invisible="not error"><field name="error"/></div>
+                    <group>
+                        <group>
+                            <field name="organization_count" string="Organizations"/>
+                            <field name="numbers_sent"/>
+                            <field name="amount_delivered"/>
+                        </group>
+                        <group>
+                            <field name="email_to"/>
+                            <field name="sent_at"/>
+                            <field name="attachment_ids" widget="many2many_binary" string="Files sent"/>
+                        </group>
+                    </group>
+                    <separator string="Exactly what was sent (totals only; no phone numbers or names)"/>
+                    <field name="payload" widget="code" options="{'mode': 'javascript'}"/>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_oa_usage_reports" model="ir.actions.act_window">
+        <field name="name">Usage Reports to Dibon</field>
+        <field name="res_model">oa.usage.report</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No usage report yet</p>
+            <p>On the first days of each month, last month's totals are emailed to Dibon. Set the address under
+                Settings &gt; Airtime.</p>
+        </field>
+    </record>
+
+    <menuitem id="menu_oa_usage_reports" name="Usage Reports to Dibon" parent="menu_oa_reporting_root"
+              action="action_oa_usage_reports" sequence="90"/>
+
+    <record id="res_config_settings_view_form_oa_airtime" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.oa_airtime</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="base.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form" position="inside">
+                <app string="Airtime" name="oa_airtime" groups="oa_airtime.group_oa_super_admin">
+                    <block title="Usage report">
+                        <setting string="Monthly usage report to Dibon"
+                                 help="Each month's totals per organization and network, emailed in the first days of the next month.">
+                            <field name="oa_usage_report_email" placeholder="e.g. reports@dibon.co.ke"/>
+                        </setting>
+                    </block>
+                </app>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="cron_oa_send_usage_report" model="ir.cron">
+        <field name="name">Airtime: Send Monthly Usage Report to Dibon</field>
+        <field name="model_id" ref="model_oa_usage_report"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_send_monthly()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">days</field>
+        <field name="active">True</field>
+    </record>
+</odoo>

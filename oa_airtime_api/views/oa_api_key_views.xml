@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_oa_api_key_list" model="ir.ui.view">
+        <field name="name">oa.api.key.list</field>
+        <field name="model">oa.api.key</field>
+        <field name="arch" type="xml">
+            <list create="0" decoration-muted="not active">
+                <field name="organization_id"/>
+                <field name="name"/>
+                <field name="prefix" string="Key starts with"/>
+                <field name="scope_ids" widget="many2many_tags" string="Permissions"/>
+                <field name="last_used_at"/>
+                <field name="create_date" string="Created"/>
+                <field name="created_by_id"/>
+                <field name="active" widget="boolean_toggle" readonly="1"/>
+                <button name="action_revoke" type="object" string="Revoke" icon="fa-ban" invisible="not active"
+                        confirm="Anything using this key stops working straight away. Revoke it?"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_oa_api_key_form" model="ir.ui.view">
+        <field name="name">oa.api.key.form</field>
+        <field name="model">oa.api.key</field>
+        <field name="arch" type="xml">
+            <form create="0">
+                <header>
+                    <button name="action_revoke" type="object" string="Revoke" class="btn-danger" invisible="not active"
+                            confirm="Anything using this key stops working straight away. Revoke it?"/>
+                </header>
+                <sheet>
+                    <widget name="web_ribbon" title="Revoked" bg_color="text-bg-danger" invisible="active"/>
+                    <group>
+                        <group>
+                            <field name="organization_id" readonly="1"/>
+                            <field name="name"/>
+                            <field name="prefix" string="Key starts with" readonly="1"/>
+                            <field name="scope_ids" widget="many2many_tags" string="Permissions" readonly="1"/>
+                        </group>
+                        <group>
+                            <field name="create_date" string="Created"/>
+                            <field name="created_by_id"/>
+                            <field name="last_used_at"/>
+                            <field name="revoked_at" invisible="active"/>
+                            <field name="revoked_by_id" invisible="active"/>
+                            <field name="active" invisible="1"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_oa_api_key_search" model="ir.ui.view">
+        <field name="name">oa.api.key.search</field>
+        <field name="model">oa.api.key</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="organization_id"/>
+                <field name="name"/>
+                <field name="prefix"/>
+                <filter name="filter_active" string="Active" domain="[('active', '=', True)]"/>
+                <filter name="filter_revoked" string="Revoked" domain="[('active', '=', False)]"/>
+                <filter name="filter_unused" string="Never used" domain="[('last_used_at', '=', False)]"/>
+                <group>
+                    <filter name="group_org" string="Organization" context="{'group_by': 'organization_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_oa_api_keys" model="ir.actions.act_window">
+        <field name="name">API Keys</field>
+        <field name="res_model">oa.api.key</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'active_test': False, 'search_default_filter_active': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No API keys yet</p>
+            <p>Org Admins create their own on the portal's API page, or use New API Key to make one for them.</p>
+        </field>
+    </record>
+
+    <record id="view_oa_api_key_wizard_form" model="ir.ui.view">
+        <field name="name">oa.api.key.wizard.form</field>
+        <field name="model">oa.api.key.wizard</field>
+        <field name="arch" type="xml">
+            <form>
+                <group>
+                    <field name="organization_id"/>
+                    <field name="name"/>
+                    <field name="scope_ids" widget="many2many_checkboxes"/>
+                </group>
+                <div class="text-muted">The key is shown once, when you create it. Give it to the client securely.</div>
+                <footer>
+                    <button name="action_generate" type="object" string="Create Key" class="btn-primary"/>
+                    <button string="Cancel" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_oa_api_key_wizard" model="ir.actions.act_window">
+        <field name="name">New API Key</field>
+        <field name="res_model">oa.api.key.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <record id="action_oa_api_docs" model="ir.actions.act_url">
+        <field name="name">API Documentation</field>
+        <field name="url">/api/docs</field>
+        <field name="target">new</field>
+    </record>
+
+    <menuitem id="menu_oa_api_root" name="API" parent="oa_airtime.menu_oa_root" sequence="80"/>
+    <menuitem id="menu_oa_api_docs" name="Documentation &amp; Postman" parent="menu_oa_api_root" action="action_oa_api_docs" sequence="5"/>
+    <menuitem id="menu_oa_api_keys" name="API Keys" parent="menu_oa_api_root" action="action_oa_api_keys" sequence="10"/>
+    <menuitem id="menu_oa_api_key_new" name="New API Key" parent="menu_oa_api_root" action="action_oa_api_key_wizard" sequence="20"/>
+</odoo>

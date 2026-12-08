@@ -1,0 +1,2774 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="portal_no_organization" name="Airtime: No Organization">
+        <t t-call="portal.portal_layout">
+            <div class="container oa-portal-wrap">
+                <t t-call="oa_airtime.portal_style"/>
+                <div class="oa-card">
+                    <div class="oa-card-body oa-empty">
+                        You're not linked to an organization yet. Ask your administrator to add you.
+                    </div>
+                </div>
+            </div>
+        </t>
+    </template>
+
+    <!-- Shared styling + small helpers, loaded once per page via portal_nav. Kept as plain CSS
+         (no Tailwind build step available inside Odoo's portal) but matching the same palette,
+         card/badge/button language as the Jaza Admin frontend, so the two feel like one product. -->
+    <template id="portal_style" name="Airtime: Portal Style">
+        <style>
+            .oa-portal-wrap{ --oa-ink:#241a35; --oa-text:#3d3550; --oa-muted:#7d7690; --oa-faint:#a29cb2;
+                             --oa-line:#ebe7f2; --oa-line-soft:#f3f0f8; --oa-soft:#f8f6fb;
+                             --oa-brand:#3b0f5c; --oa-brand-2:#5b2386; --oa-brand-3:#8a4cc0; --oa-accent:#e2902a;
+                             --oa-shadow:0 1px 2px rgba(36,26,53,.05), 0 10px 28px -16px rgba(36,26,53,.22);
+                             font-family:inherit; color:var(--oa-text); padding-top:22px; padding-bottom:48px; }
+            .oa-portal-wrap a{ color:var(--oa-brand); }
+
+            /* Page header: a brand band carrying the title and the section tabs. */
+            .oa-hero{ position:relative; overflow:hidden; border-radius:22px; padding:24px 26px 18px; margin-bottom:24px;
+                      color:#fff; background:
+                        radial-gradient(420px 220px at 100% 0%, rgba(226,144,42,.30), transparent 70%),
+                        radial-gradient(380px 260px at 0% 120%, rgba(138,76,192,.55), transparent 70%),
+                        linear-gradient(125deg, #2b0a45 0%, #3b0f5c 45%, #5b2386 100%);
+                      box-shadow:0 18px 40px -24px rgba(59,15,92,.75); }
+            .oa-hero::after{ content:""; position:absolute; right:-60px; top:-80px; width:240px; height:240px;
+                             border-radius:50%; border:1px solid rgba(255,255,255,.12); pointer-events:none; }
+            .oa-hero-top{ display:flex; align-items:center; gap:14px; }
+            .oa-hero-mark{ flex:0 0 46px; height:46px; border-radius:14px; display:flex; align-items:center;
+                           justify-content:center; font-weight:800; font-size:1.2rem; color:#fff;
+                           background:rgba(255,255,255,.14); border:1px solid rgba(255,255,255,.22); }
+            .oa-hero .oa-page-title{ color:#fff; margin:0; font-size:1.55rem; letter-spacing:-.01em; }
+            .oa-hero .oa-subtitle{ color:rgba(255,255,255,.74); margin:2px 0 0; }
+            .oa-hero .oa-subtitle a{ color:#fff; }
+            .oa-page-title{ font-size:1.4rem; font-weight:800; color:var(--oa-ink); margin:4px 0 2px; }
+            .oa-subtitle{ color:var(--oa-muted); font-size:.88rem; margin-bottom:18px; }
+            .oa-nav{ display:flex; gap:6px; margin:20px 0 0; flex-wrap:wrap; position:relative; z-index:1; }
+            .oa-nav a{ display:inline-flex; align-items:center; gap:7px; padding:8px 14px; border-radius:11px;
+                       font-weight:600; font-size:.84rem; color:rgba(255,255,255,.86); text-decoration:none;
+                       background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.12);
+                       transition:background .15s, color .15s; }
+            .oa-nav a:hover{ background:rgba(255,255,255,.18); color:#fff; }
+            .oa-nav a.active{ background:#fff; color:var(--oa-brand); border-color:#fff;
+                              box-shadow:0 6px 16px -8px rgba(0,0,0,.45); }
+            .oa-nav .oa-count{ background:var(--oa-accent); color:#fff; border-radius:999px; font-size:.68rem;
+                               padding:1px 7px; font-weight:800; }
+            .oa-nav .oa-nav-end{ margin-left:auto; }
+            .oa-ico{ width:16px; height:16px; flex:0 0 auto; fill:none; stroke:currentColor; stroke-width:2;
+                     stroke-linecap:round; stroke-linejoin:round; vertical-align:-3px; }
+
+            /* Cards */
+            .oa-card{ background:#fff; border:1px solid var(--oa-line); border-radius:18px; box-shadow:var(--oa-shadow);
+                      margin-bottom:22px; overflow:hidden; }
+            .oa-card-header{ padding:16px 20px; border-bottom:1px solid var(--oa-line-soft); font-weight:700;
+                              font-size:.98rem; color:var(--oa-ink); display:flex; justify-content:space-between;
+                              align-items:center; flex-wrap:wrap; gap:8px; }
+            .oa-card-header .oa-hint{ margin:0; font-weight:500; }
+            .oa-card-title{ display:inline-flex; align-items:center; gap:10px; }
+            .oa-card-title .oa-ico{ color:var(--oa-brand-2); }
+            .oa-card-body{ padding:20px; }
+            .oa-balance-row{ display:flex; gap:40px; flex-wrap:wrap; }
+            .oa-balance-label{ font-size:.68rem; text-transform:uppercase; letter-spacing:.07em;
+                                color:var(--oa-faint); font-weight:700; margin-bottom:2px; }
+            .oa-balance{ font-size:1.9rem; font-weight:800; color:var(--oa-brand); letter-spacing:-.02em;
+                         font-variant-numeric:tabular-nums; }
+            .oa-balance.oa-balance-dim{ color:var(--oa-muted); font-size:1.25rem; }
+
+            /* Forms */
+            .oa-form-row{ display:flex; gap:16px; flex-wrap:wrap; align-items:flex-end; margin-bottom:14px; }
+            .oa-field{ flex:1 1 160px; min-width:140px; }
+            .oa-form-label{ display:block; font-size:.68rem; font-weight:700; text-transform:uppercase;
+                             letter-spacing:.06em; color:var(--oa-muted); margin-bottom:6px; }
+            .oa-input, .oa-select{ width:100%; border:1px solid #dcd6e7; border-radius:11px; padding:10px 12px;
+                                    font-size:.9rem; box-sizing:border-box; background:#fff; color:var(--oa-ink);
+                                    transition:border-color .15s, box-shadow .15s; }
+            .oa-input:hover, .oa-select:hover{ border-color:#c7bfd6; }
+            .oa-input:focus, .oa-select:focus{ outline:none; border-color:var(--oa-brand-2);
+                                                box-shadow:0 0 0 4px rgba(91,35,134,.12); }
+            .oa-hint{ font-size:.76rem; color:var(--oa-faint); margin-top:4px; }
+            .oa-check{ display:flex; align-items:center; gap:6px; font-size:.85rem; color:var(--oa-text); }
+
+            /* Buttons */
+            .oa-btn{ display:inline-flex; align-items:center; justify-content:center; gap:7px; padding:9px 18px;
+                     border-radius:11px; font-weight:600; font-size:.86rem; border:1px solid #dcd6e7; background:#fff;
+                     color:var(--oa-brand); cursor:pointer; text-decoration:none; white-space:nowrap;
+                     transition:border-color .15s, box-shadow .15s, transform .15s, background .15s; }
+            .oa-btn:hover{ border-color:var(--oa-brand-2); color:var(--oa-brand); box-shadow:0 4px 12px -6px rgba(59,15,92,.35); }
+            .oa-btn:active{ transform:translateY(1px); }
+            .oa-btn-primary{ background:linear-gradient(135deg, var(--oa-brand-2), var(--oa-brand)); border-color:var(--oa-brand);
+                             color:#fff; box-shadow:0 8px 18px -10px rgba(59,15,92,.8); }
+            .oa-btn-primary:hover{ color:#fff; background:linear-gradient(135deg, #6a2c9a, #2b0a45); }
+            .oa-btn-accent{ background:linear-gradient(135deg, #eea13d, #d9821b); border-color:#d9821b; color:#fff;
+                            box-shadow:0 8px 18px -10px rgba(217,130,27,.9); }
+            .oa-btn-accent:hover{ color:#fff; background:linear-gradient(135deg, #e2902a, #c06f12); border-color:#c06f12; }
+            .oa-btn-sm{ padding:5px 12px; font-size:.78rem; border-radius:9px; }
+            .oa-btn:disabled, .oa-btn:disabled:hover{ opacity:.45; cursor:not-allowed; box-shadow:none; transform:none; }
+            .oa-portal-wrap a.oa-btn-primary, .oa-portal-wrap a.oa-btn-accent{ color:#fff; }
+            .oa-quick{ display:flex; gap:6px; margin-top:8px; flex-wrap:wrap; }
+            .oa-quick button{ padding:5px 12px; border-radius:999px; border:1px solid #dcd6e7; background:#fff;
+                               font-size:.76rem; font-weight:600; color:var(--oa-muted); cursor:pointer; }
+            .oa-quick button:hover{ border-color:var(--oa-brand-2); color:var(--oa-brand); background:var(--oa-soft); }
+
+            /* Tables */
+            .oa-table{ width:100%; border-collapse:separate; border-spacing:0; font-size:.86rem; }
+            .oa-table th{ text-align:left; text-transform:uppercase; font-size:.64rem; letter-spacing:.07em;
+                          color:var(--oa-faint); font-weight:700; padding:10px 14px; background:var(--oa-soft);
+                          border-bottom:1px solid var(--oa-line-soft); }
+            .oa-table td{ padding:12px 14px; border-top:1px solid var(--oa-line-soft); color:var(--oa-text);
+                          vertical-align:middle; font-variant-numeric:tabular-nums; }
+            .oa-table tbody tr:first-child td{ border-top:0; }
+            .oa-table tbody tr:hover td{ background:#fbfafd; }
+            .oa-table .oa-num{ text-align:right; white-space:nowrap; }
+            .oa-table td strong{ color:var(--oa-ink); }
+
+            /* Badges */
+            .oa-badge{ display:inline-flex; align-items:center; gap:6px; padding:3px 10px 3px 8px; border-radius:999px;
+                       font-size:.72rem; font-weight:700; white-space:nowrap; }
+            .oa-badge::before{ content:""; width:6px; height:6px; border-radius:50%; background:currentColor; opacity:.85; }
+            .oa-badge-green{ background:#dcf6e7; color:#0b7a43; }
+            .oa-badge-red{ background:#fde4e0; color:#b3311c; }
+            .oa-badge-yellow{ background:#fcefd4; color:#93600a; }
+            .oa-badge-blue{ background:#e0ebfc; color:#1d5bb8; }
+            .oa-badge-gray{ background:#eeebf3; color:#5b5568; }
+            .oa-badge-purple{ background:#efe5f8; color:var(--oa-brand-2); }
+
+            .oa-empty{ color:var(--oa-faint); font-size:.86rem; padding:22px 0; text-align:center; }
+            .oa-alert{ display:flex; gap:10px; align-items:flex-start; padding:12px 16px; border-radius:14px;
+                       font-size:.86rem; margin-bottom:18px; border:1px solid transparent; }
+            .oa-alert-error{ background:#fff1ee; color:#a52c18; border-color:#f8d2cb; }
+            .oa-alert-info{ background:#eef4fd; color:#1d5bb8; border-color:#d3e2f8; }
+            .oa-alert-warn{ background:#fff7e8; color:#8a5a08; border-color:#f4ddb0; }
+            .oa-alert a{ font-weight:700; color:inherit; text-decoration:underline; }
+
+            /* Sub tabs (inside a page) */
+            .oa-subtabs{ display:inline-flex; gap:4px; margin-bottom:20px; flex-wrap:wrap; padding:4px;
+                         background:#f1edf7; border-radius:13px; }
+            .oa-subtabs button{ padding:8px 16px; font-weight:600; font-size:.84rem; border:0; border-radius:10px;
+                                 background:none; color:var(--oa-muted); cursor:pointer; }
+            .oa-subtabs button:hover{ color:var(--oa-brand); }
+            .oa-subtabs button.active{ color:var(--oa-brand); background:#fff; box-shadow:0 2px 8px -3px rgba(36,26,53,.25); }
+
+            .oa-recipient{ display:grid; grid-template-columns:minmax(0,2fr) minmax(0,1.6fr) minmax(0,1fr) 32px;
+                           gap:12px; align-items:end; margin-bottom:10px; }
+            .oa-recipient[hidden]{ display:none; }
+            .oa-recipient + .oa-recipient .oa-form-label{ position:absolute; width:1px; height:1px;
+                                                          overflow:hidden; clip:rect(0 0 0 0); }
+            .oa-remove{ width:32px; height:40px; border:0; background:none; color:var(--oa-faint);
+                        font-size:1.2rem; cursor:pointer; border-radius:9px; }
+            .oa-remove:hover{ color:#b3311c; background:#fdf0ee; }
+            .oa-table .oa-remove{ height:26px; width:26px; font-size:1rem; line-height:1; }
+            .oa-table td:has(.oa-remove){ padding-top:6px; padding-bottom:6px; }
+            .oa-link-btn{ border:0; background:none; padding:0; color:var(--oa-brand); font-weight:600;
+                          font-size:.85rem; cursor:pointer; }
+            .oa-link-btn:hover{ text-decoration:underline; }
+            .oa-form-tools{ display:flex; justify-content:space-between; align-items:center;
+                            flex-wrap:wrap; gap:10px; margin:4px 0 0; }
+            .oa-form-tools .oa-quick{ margin:0; align-items:center; }
+            .oa-form-footer{ display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap;
+                             gap:12px; margin:20px -20px -20px; padding:14px 20px;
+                             border-top:1px solid var(--oa-line-soft); background:var(--oa-soft); }
+            @media (max-width:640px){
+                .oa-recipient{ grid-template-columns:1fr 1fr 32px; padding-bottom:10px;
+                               border-bottom:1px solid var(--oa-line-soft); }
+                .oa-recipient .oa-field-phone{ grid-column:1 / -1; }
+                .oa-recipient + .oa-recipient .oa-form-label{ position:static; width:auto; height:auto; clip:auto; }
+                .oa-hero{ padding:20px 18px 16px; border-radius:18px; }
+                .oa-hero .oa-page-title{ font-size:1.3rem; }
+                .oa-nav .oa-nav-end{ margin-left:0; }
+            }
+            .oa-tab-panel[hidden]{ display:none; }
+            .oa-tabbar{ display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap; }
+            .oa-tabbar .oa-subtabs, .oa-tabbar > .oa-btn{ margin-bottom:20px; }
+
+            /* Pop-up dialog */
+            .oa-dialog{ border:0; padding:0; border-radius:20px; width:min(880px, calc(100vw - 32px));
+                        max-height:min(82vh, 760px); background:#fff; color:var(--oa-text);
+                        box-shadow:0 30px 70px -20px rgba(36,26,53,.55); }
+            .oa-dialog[open]{ display:flex; flex-direction:column; animation:oa-pop .18s ease-out; }
+            .oa-dialog::backdrop{ background:rgba(36,26,53,.45); backdrop-filter:blur(3px); }
+            @keyframes oa-pop{ from{ opacity:0; transform:translateY(10px) scale(.98); } to{ opacity:1; transform:none; } }
+            .oa-dialog-head{ display:flex; align-items:center; gap:12px; padding:16px 20px;
+                             border-bottom:1px solid var(--oa-line-soft); }
+            .oa-dialog-head h2{ font-size:1.02rem; font-weight:700; color:var(--oa-ink); margin:0; }
+            .oa-dialog-body{ overflow:auto; }
+            .oa-dialog-foot{ padding:12px 20px; border-top:1px solid var(--oa-line-soft); background:var(--oa-soft);
+                             font-size:.78rem; color:var(--oa-muted); }
+            .oa-dialog-close{ width:34px; height:34px; border:0; border-radius:10px; background:none; cursor:pointer;
+                              color:var(--oa-muted); font-size:1.35rem; line-height:1; }
+            .oa-dialog-close:hover, .oa-dialog-close:focus-visible{ background:var(--oa-soft); color:var(--oa-ink); outline:none; }
+            .oa-row-link{ cursor:pointer; }
+            .oa-dialog-sm{ width:min(460px, calc(100vw - 32px)); }
+            .oa-dialog-msg{ padding:18px 20px; font-size:.9rem; line-height:1.5; color:var(--oa-text); margin:0; }
+            .oa-dialog-actions{ display:flex; justify-content:flex-end; gap:10px; padding:12px 20px;
+                                border-top:1px solid var(--oa-line-soft); background:var(--oa-soft); }
+            .oa-btn-danger{ background:#c0341d; border-color:#c0341d; color:#fff; }
+            .oa-btn-danger:hover{ background:#a52c18; border-color:#a52c18; color:#fff; }
+
+            /* Row actions menu */
+            .oa-row-actions{ display:flex; gap:6px; justify-content:flex-end; align-items:center; }
+            .oa-menu > summary{ list-style:none; width:32px; height:30px; border-radius:9px; border:1px solid var(--oa-line);
+                                display:flex; align-items:center; justify-content:center; cursor:pointer; color:var(--oa-muted); background:#fff; }
+            .oa-menu > summary::-webkit-details-marker{ display:none; }
+            .oa-menu > summary:hover, .oa-menu[open] > summary{ border-color:var(--oa-brand-2); color:var(--oa-brand); }
+            .oa-menu-list{ position:fixed; z-index:1050; min-width:190px; background:#fff; border:1px solid var(--oa-line);
+                           border-radius:12px; padding:6px; box-shadow:0 18px 40px -14px rgba(36,26,53,.4); text-align:left; }
+            .oa-menu-list form{ margin:0; }
+            .oa-menu-item{ display:flex; align-items:center; gap:9px; width:100%; padding:8px 10px; border:0; border-radius:8px;
+                           background:none; font-size:.84rem; font-weight:600; color:var(--oa-text); cursor:pointer;
+                           text-decoration:none; text-align:left; }
+            .oa-portal-wrap a.oa-menu-item{ color:var(--oa-text); }
+            .oa-menu-item:hover, .oa-menu-item:focus-visible{ background:var(--oa-soft); color:var(--oa-brand); outline:none; }
+            .oa-menu-item .oa-ico{ color:var(--oa-faint); }
+            .oa-portal-wrap .oa-menu-item.oa-danger, .oa-menu-item.oa-danger .oa-ico{ color:#c0341d; }
+            .oa-menu-sep{ height:1px; background:var(--oa-line-soft); margin:5px 2px; }
+            .oa-cell-sub{ display:block; font-size:.74rem; color:var(--oa-faint); margin-top:2px; }
+
+            /* Bulk upload: file drop area and live preview */
+            .oa-drop{ display:flex; flex-direction:column; align-items:center; gap:6px; padding:30px 18px; margin:0;
+                      text-align:center; border:2px dashed #d9d1e6; border-radius:16px; background:var(--oa-soft);
+                      cursor:pointer; transition:border-color .15s, background .15s; }
+            .oa-drop:hover, .oa-drop.oa-drag{ border-color:var(--oa-brand-3); background:#f4eefa; }
+            .oa-drop .oa-ico{ width:28px; height:28px; color:var(--oa-brand-2); }
+            .oa-drop strong{ color:var(--oa-ink); word-break:break-all; }
+            .oa-drop input{ position:absolute; width:1px; height:1px; opacity:0; }
+            .oa-bulk .oa-preview .oa-card-body{ padding:16px; }
+            .oa-when{ margin-top:16px; }
+            .oa-seg{ display:inline-flex; padding:4px; gap:4px; background:var(--oa-soft); border:1px solid var(--oa-line);
+                     border-radius:12px; }
+            .oa-seg label{ margin:0; padding:7px 16px; border-radius:9px; font-size:.84rem; font-weight:600;
+                           color:var(--oa-muted); cursor:pointer; display:flex; align-items:center; gap:6px; }
+            .oa-seg input{ position:absolute; opacity:0; width:1px; height:1px; }
+            .oa-seg label:has(input:checked){ background:#fff; color:var(--oa-brand); box-shadow:0 2px 8px -3px rgba(36,26,53,.25); }
+            .oa-seg label:has(input:focus-visible){ outline:2px solid var(--oa-brand-3); }
+            .oa-seg label:has(input:disabled){ opacity:.45; cursor:not-allowed; }
+            .oa-when-at{ margin-top:12px; max-width:320px; }
+            .oa-preview-list .oa-was{ color:var(--oa-faint); font-size:.74rem; font-weight:500; margin-left:6px; }
+            .oa-preview-sum{ display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px; }
+            .oa-preview-sum div{ background:var(--oa-soft); border-radius:12px; padding:10px 12px; }
+            .oa-preview-sum b{ display:block; font-size:1.15rem; color:var(--oa-ink); font-variant-numeric:tabular-nums; }
+            .oa-preview-nets{ display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px; }
+            .oa-preview-list{ list-style:none; margin:0; padding:0; max-height:420px; overflow:auto;
+                              border:1px solid var(--oa-line-soft); border-radius:12px; }
+            .oa-preview-list li{ display:flex; align-items:center; gap:10px; padding:9px 12px;
+                                 border-top:1px solid var(--oa-line-soft); font-size:.84rem; }
+            .oa-preview-list li:first-child{ border-top:0; }
+            .oa-preview-list .oa-ph{ width:30px; height:30px; flex:0 0 30px; border-radius:9px; display:flex;
+                                     align-items:center; justify-content:center; background:#f1e8fa; color:var(--oa-brand-2); }
+            .oa-preview-list .oa-ph .oa-ico{ width:15px; height:15px; }
+            .oa-preview-list .oa-amt{ font-weight:700; color:var(--oa-ink); white-space:nowrap; font-variant-numeric:tabular-nums; }
+            .oa-preview-list li.oa-bad{ background:#fff5f3; }
+            .oa-preview-list li.oa-bad .oa-ph{ background:#fde4e0; color:#b3311c; }
+            .oa-preview-list .oa-why{ color:#b3311c; font-size:.76rem; }
+            .oa-preview-list .oa-warn{ color:#93600a; font-size:.76rem; }
+            .oa-preview .oa-alert{ margin-bottom:12px; }
+            .oa-dialog .oa-btn:focus{ outline:none; }
+            .oa-dialog .oa-btn:focus-visible{ box-shadow:0 0 0 4px rgba(91,35,134,.18); }
+            .oa-dialog .oa-table td:first-child{ white-space:nowrap; }
+            .oa-dialog .oa-show-sm{ display:none; }
+            @media (max-width:640px){
+                .oa-dialog .oa-hide-sm{ display:none; }
+                .oa-dialog .oa-show-sm{ display:block; margin-top:5px; }
+                .oa-dialog .oa-show-sm .oa-badge{ font-size:.66rem; }
+                .oa-dialog-head{ padding:14px 16px; }
+                .oa-dialog-head .oa-stat-icon{ display:none; }
+            }
+            .oa-btn .oa-count{ background:var(--oa-accent); color:#fff; border-radius:999px; font-size:.68rem;
+                               padding:1px 7px; font-weight:800; }
+            .oa-grid-2{ display:grid; grid-template-columns:repeat(auto-fit, minmax(min(320px, 100%), 1fr));
+                        gap:0 22px; align-items:start; }
+            .oa-grid-wide{ display:grid; grid-template-columns:minmax(0,1.6fr) minmax(0,1fr); gap:0 22px; align-items:start; }
+            @media (max-width:900px){ .oa-grid-wide{ grid-template-columns:minmax(0,1fr); } }
+
+            /* Stat tiles */
+            .oa-stats{ display:grid; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:16px;
+                       margin-bottom:22px; }
+            .oa-stat{ position:relative; background:#fff; border:1px solid var(--oa-line); border-radius:18px;
+                      padding:18px 20px; box-shadow:var(--oa-shadow); }
+            .oa-stat-head{ display:flex; align-items:center; gap:10px; margin-bottom:12px; }
+            .oa-stat-head .oa-balance-label{ margin:0; }
+            .oa-stat-icon{ width:34px; height:34px; border-radius:11px; display:inline-flex; align-items:center;
+                           justify-content:center; flex:0 0 auto; }
+            .oa-stat-icon .oa-ico{ width:18px; height:18px; }
+            .oa-tone-purple{ background:#f1e8fa; color:var(--oa-brand-2); }
+            .oa-tone-green{ background:#e0f6ea; color:#0b7a43; }
+            .oa-tone-orange{ background:#fdf0dd; color:#c4720f; }
+            .oa-tone-blue{ background:#e3edfc; color:#1d5bb8; }
+            .oa-tone-red{ background:#fde6e2; color:#b3311c; }
+            .oa-stat .oa-balance, .oa-stat-value{ font-size:1.65rem; line-height:1.15; font-weight:800; color:var(--oa-ink);
+                                                  letter-spacing:-.02em; font-variant-numeric:tabular-nums; }
+            .oa-stat-unit{ font-size:.8rem; color:var(--oa-muted); font-weight:600; letter-spacing:0; }
+            .oa-stat-foot{ font-size:.78rem; color:var(--oa-muted); margin-top:8px; }
+            .oa-stat-foot a{ color:var(--oa-brand); font-weight:600; }
+            .oa-stat-warn{ border-color:#f1c27d; background:linear-gradient(180deg,#fffaf1,#fff); }
+            .oa-stat-feature{ border:0; color:#fff; background:
+                                radial-gradient(260px 160px at 100% 0%, rgba(226,144,42,.35), transparent 70%),
+                                linear-gradient(135deg, #5b2386, #3b0f5c); box-shadow:0 16px 34px -20px rgba(59,15,92,.9); }
+            .oa-stat-feature .oa-balance-label, .oa-stat-feature .oa-stat-unit, .oa-stat-feature .oa-stat-foot{ color:rgba(255,255,255,.75); }
+            .oa-stat-feature .oa-balance, .oa-stat-feature .oa-stat-value{ color:#fff; }
+            .oa-stat-feature .oa-stat-foot a{ color:#fff; }
+            .oa-stat-feature .oa-stat-icon{ background:rgba(255,255,255,.16); color:#fff; }
+            .oa-stat-feature.oa-stat-warn{ background:linear-gradient(135deg, #b4541a, #7a2e10); }
+            .oa-actions{ display:flex; gap:10px; flex-wrap:wrap; margin-bottom:22px; }
+
+            /* Bar chart: horizontal guides every quarter of the peak. */
+            .oa-chart{ display:flex; align-items:flex-end; gap:6px; height:180px; position:relative; padding-top:4px;
+                       border-bottom:1px solid #ddd6e8;
+                       background-image:repeating-linear-gradient(to top, transparent 0, transparent calc(25% - 1px), #f1edf6 calc(25% - 1px), #f1edf6 25%); }
+            .oa-chart-col{ flex:1; height:100%; display:flex; align-items:flex-end; position:relative; outline:none; }
+            .oa-chart-bar{ width:100%; max-width:42px; margin:0 auto; border-radius:7px 7px 2px 2px; min-height:0;
+                           background:linear-gradient(180deg, var(--oa-brand-3), var(--oa-brand)); transition:filter .15s; }
+            .oa-chart-col:hover .oa-chart-bar, .oa-chart-col:focus .oa-chart-bar{ filter:brightness(1.25); }
+            .oa-chart-tip{ display:none; position:absolute; bottom:calc(100% + 8px); left:50%;
+                           transform:translateX(-50%); background:var(--oa-ink); color:#fff; font-size:.72rem;
+                           padding:6px 9px; border-radius:8px; white-space:nowrap; z-index:2; pointer-events:none;
+                           box-shadow:0 8px 20px -8px rgba(0,0,0,.5); }
+            .oa-chart-col:hover .oa-chart-tip, .oa-chart-col:focus .oa-chart-tip{ display:block; }
+            .oa-chart-col:first-child .oa-chart-tip{ left:0; transform:none; }
+            .oa-chart-col:last-child .oa-chart-tip{ left:auto; right:0; transform:none; }
+            .oa-chart-axis{ display:flex; justify-content:space-between; font-size:.7rem; color:var(--oa-faint);
+                            margin-top:8px; }
+            .oa-chart-peak{ font-size:.72rem; color:var(--oa-muted); font-weight:600; }
+            .oa-meter{ height:7px; background:#f1edf7; border-radius:4px; overflow:hidden; margin-top:6px; }
+            .oa-meter span{ display:block; height:100%; border-radius:4px;
+                            background:linear-gradient(90deg, var(--oa-brand-3), var(--oa-brand)); }
+            .oa-meter-green span{ background:linear-gradient(90deg, #3cc47c, #0b7a43); }
+            .oa-meter-orange span{ background:linear-gradient(90deg, #f2b25c, #d9821b); }
+            .oa-scroll{ overflow-x:auto; }
+            .oa-scroll .oa-table td, .oa-scroll .oa-table th{ white-space:nowrap; }
+            .oa-download-row{ display:flex; gap:12px; flex-wrap:wrap; align-items:flex-end; }
+            .oa-download-row .oa-field{ flex:0 1 170px; }
+
+            /* Reports */
+            .oa-toolbar{ display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:14px;
+                         margin-bottom:22px; }
+            .oa-chips{ display:flex; gap:6px; flex-wrap:wrap; }
+            .oa-chip{ padding:7px 14px; border-radius:999px; border:1px solid #dcd6e7; background:#fff; font-size:.8rem;
+                      font-weight:600; color:var(--oa-muted); text-decoration:none; }
+            .oa-portal-wrap a.oa-chip{ color:var(--oa-muted); }
+            .oa-chip:hover{ border-color:var(--oa-brand-2); }
+            .oa-portal-wrap a.oa-chip.active{ background:var(--oa-ink); border-color:var(--oa-ink); color:#fff; }
+            .oa-range{ display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+            .oa-range .oa-input{ width:auto; padding:7px 10px; font-size:.82rem; }
+            .oa-period{ font-size:.82rem; color:var(--oa-muted); margin:-12px 0 18px; }
+            .oa-period strong{ color:var(--oa-ink); }
+            .oa-types{ display:grid; grid-template-columns:repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap:14px; }
+            .oa-type{ border:1px solid var(--oa-line); border-radius:15px; padding:14px 16px; background:#fff; }
+            .oa-type-dim{ opacity:.55; }
+            .oa-type-head{ display:flex; align-items:center; gap:10px; margin-bottom:10px; font-weight:700; color:var(--oa-ink); }
+            .oa-type-amount{ font-size:1.25rem; font-weight:800; color:var(--oa-ink); font-variant-numeric:tabular-nums; }
+            .oa-type-meta{ display:flex; justify-content:space-between; gap:8px; font-size:.76rem; color:var(--oa-muted); margin-top:8px; }
+            .oa-timeline{ list-style:none; margin:0; padding:0; }
+            .oa-timeline li{ display:flex; gap:12px; align-items:center; padding:11px 0; border-top:1px solid var(--oa-line-soft); }
+            .oa-timeline li:first-child{ border-top:0; padding-top:0; }
+            .oa-date-tile{ flex:0 0 48px; height:50px; border-radius:12px; background:var(--oa-soft);
+                           border:1px solid var(--oa-line); display:flex; flex-direction:column; align-items:center;
+                           justify-content:center; line-height:1.05; }
+            .oa-date-tile b{ font-size:1.05rem; color:var(--oa-ink); }
+            .oa-date-tile span{ font-size:.62rem; text-transform:uppercase; letter-spacing:.06em; color:var(--oa-muted); font-weight:700; }
+            .oa-grow{ flex:1; min-width:0; }
+            .oa-ellipsis{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+            .oa-muted{ color:var(--oa-muted); font-size:.78rem; }
+            .oa-donut{ --p:0; width:92px; height:92px; border-radius:50%; flex:0 0 92px;
+                       background:conic-gradient(#0b9a55 calc(var(--p) * 1%), #f6d5cf 0); display:grid; place-items:center; }
+            .oa-donut::before{ content:""; grid-area:1/1; width:70px; height:70px; border-radius:50%; background:#fff; }
+            .oa-donut b{ grid-area:1/1; position:relative; font-size:1.05rem; color:var(--oa-ink); }
+            .oa-split{ display:flex; gap:18px; align-items:center; }
+            .oa-legend{ display:grid; gap:6px; font-size:.82rem; }
+            .oa-legend span{ display:inline-block; width:9px; height:9px; border-radius:3px; margin-right:7px; }
+        </style>
+    </template>
+
+    <template id="portal_funds_alert" name="Airtime: Insufficient Funds Alert">
+        <div t-if="request.params.get('oa_error') == 'insufficient_funds'" class="oa-alert oa-alert-error">
+            <strong>Not enough balance.</strong>
+            This send needs <t t-esc="request.params.get('oa_need')"/> <t t-esc="request.params.get('oa_currency')"/>,
+            but your wallet has <t t-esc="request.params.get('oa_have')"/> <t t-esc="request.params.get('oa_currency')"/>
+            available. Nothing was sent.
+            <a href="/my/wallet">Top up your wallet</a> or send less.
+        </div>
+    </template>
+
+    <!-- Line icons (Lucide shapes) drawn in the current text color: t-call with `icon` set. -->
+    <template id="portal_icon" name="Airtime: Icon">
+        <svg class="oa-ico" viewBox="0 0 24 24" aria-hidden="true">
+            <t t-if="icon == 'overview'"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></t>
+            <t t-elif="icon == 'wallet'"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></t>
+            <t t-elif="icon == 'send'"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></t>
+            <t t-elif="icon == 'reports'"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></t>
+            <t t-elif="icon == 'approvals'"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></t>
+            <t t-elif="icon == 'team'"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></t>
+            <t t-elif="icon == 'account'"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></t>
+            <t t-elif="icon == 'trend'"><path d="M22 7 13.5 15.5 8.5 10.5 2 17"/><path d="M16 7h6v6"/></t>
+            <t t-elif="icon == 'phone'"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></t>
+            <t t-elif="icon == 'clock'"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></t>
+            <t t-elif="icon == 'calendar'"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></t>
+            <t t-elif="icon == 'alert'"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></t>
+            <t t-elif="icon == 'single'"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></t>
+            <t t-elif="icon == 'bulk'"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></t>
+            <t t-elif="icon == 'group'"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></t>
+            <t t-elif="icon == 'scheduled'"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/><path d="M12 14v2l1.5 1"/></t>
+            <t t-elif="icon == 'api'"><path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/></t>
+            <t t-elif="icon == 'retry'"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></t>
+            <t t-elif="icon == 'download'"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></t>
+            <t t-elif="icon == 'refresh'"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></t>
+            <t t-elif="icon == 'check'"><path d="M20 6 9 17l-5-5"/></t>
+            <t t-elif="icon == 'more'"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></t>
+            <t t-elif="icon == 'edit'"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></t>
+            <t t-elif="icon == 'play'"><path d="m6 3 14 9-14 9Z"/></t>
+            <t t-elif="icon == 'copy'"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></t>
+            <t t-elif="icon == 'trash'"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></t>
+            <t t-elif="icon == 'network'"><path d="M2 20h.01"/><path d="M7 20v-4"/><path d="M12 20v-8"/><path d="M17 20V8"/><path d="M22 4v16"/></t>
+        </svg>
+    </template>
+
+    <template id="portal_nav" name="Airtime: Portal Nav">
+        <t t-call="oa_airtime.portal_style"/>
+        <nav class="oa-nav">
+            <a href="/my/overview" t-attf-class="#{page_name == 'overview' and 'active' or ''}">
+                <t t-call="oa_airtime.portal_icon"><t t-set="icon" t-value="'overview'"/></t>Overview
+            </a>
+            <a href="/my/wallet" t-attf-class="#{page_name == 'wallet' and 'active' or ''}">
+                <t t-call="oa_airtime.portal_icon"><t t-set="icon" t-value="'wallet'"/></t>Wallet
+            </a>
+            <a href="/my/disbursements" t-attf-class="#{page_name == 'disbursements' and 'active' or ''}">
+                <t t-call="oa_airtime.portal_icon"><t t-set="icon" t-value="'send'"/></t>Send Airtime
+            </a>
+            <a href="/my/reports" t-attf-class="#{page_name == 'reports' and 'active' or ''}">
+                <t t-call="oa_airtime.portal_icon"><t t-set="icon" t-value="'reports'"/></t>Reports
+            </a>
+            <a t-if="is_approver" href="/my/approvals" t-attf-class="#{page_name == 'approvals' and 'active' or ''}">
+                <t t-call="oa_airtime.portal_icon"><t t-set="icon" t-value="'approvals'"/></t>Approvals
+                <span t-if="approvals_pending" class="oa-count" t-esc="approvals_pending"/>
+            </a>
+            <a t-if="is_org_admin" href="/my/team" t-attf-class="#{page_name == 'team' and 'active' or ''}">
+                <t t-call="oa_airtime.portal_icon"><t t-set="icon" t-value="'team'"/></t>Team
+            </a>
+            <a href="/my?account=1" class="oa-nav-end">
+                <t t-call="oa_airtime.portal_icon"><t t-set="icon" t-value="'account'"/></t>My Account
+            </a>
+        </nav>
+    </template>
+
+    <template id="portal_wallet_topup_page" name="Airtime: Wallet Top-Up">
+        <t t-call="portal.portal_layout">
+            <t t-set="no_breadcrumbs" t-value="True"/>
+            <div class="container oa-portal-wrap">
+                <div class="oa-hero">
+                    <div class="oa-hero-top">
+                        <div class="oa-hero-mark" t-esc="(organization.name or '?')[:1].upper()"/>
+                        <div>
+                            <div class="oa-page-title" t-esc="organization.name"/>
+                            <div class="oa-subtitle">Your organization's airtime wallet</div>
+                        </div>
+                    </div>
+                    <t t-call="oa_airtime.portal_nav"/>
+                </div>
+
+                <t t-if="request.params.get('oa_error') == 'invalid_amount'">
+                    <div class="oa-alert oa-alert-error">Enter an amount greater than 0.</div>
+                </t>
+                <t t-if="request.params.get('oa_error') == 'conflict'">
+                    <div class="oa-alert oa-alert-error">That request couldn't be processed. Please try again.</div>
+                </t>
+                <t t-if="request.params.get('oa_error') == 'missing_reference'">
+                    <div class="oa-alert oa-alert-error">Enter the payment reference (e.g. the M-Pesa code) for your payment.</div>
+                </t>
+                <t t-if="request.params.get('oa_error') == 'reference_used'">
+                    <div class="oa-alert oa-alert-error">That payment reference has already been used for a top-up. Check the code and try again.</div>
+                </t>
+                <t t-if="request.params.get('oa_info') == 'already_submitted'">
+                    <div class="oa-alert oa-alert-info">That top-up request was already sent.</div>
+                </t>
+                <t t-if="request.params.get('oa_error') == 'invalid_threshold'">
+                    <div class="oa-alert oa-alert-error">Enter an alert level of 0 or more.</div>
+                </t>
+                <t t-if="request.params.get('oa_info') == 'alert_saved'">
+                    <div class="oa-alert oa-alert-info">Low-balance alert saved.</div>
+                </t>
+                <t t-if="request.params.get('oa_info') == 'topup_requested'">
+                    <div class="oa-alert oa-alert-info">Top-up requested. Your units will be added as soon as we confirm your payment.</div>
+                </t>
+                <t t-if="wallet.currency_id.compare_amounts(wallet.available_balance, 0) &lt;= 0">
+                    <div class="oa-alert oa-alert-error">Your wallet is empty — request a top-up below to keep sending airtime.</div>
+                </t>
+
+                <div class="oa-stats">
+                    <div class="oa-stat oa-stat-feature">
+                        <div class="oa-stat-head">
+                            <span class="oa-stat-icon"><t t-call="oa_airtime.portal_icon"><t t-set="icon" t-value="'wallet'"/></t></span>
+                            <div class="oa-balance-label">Available</div>
+                        </div>
+                        <div class="oa-stat-value">
+                            <t t-esc="'{:,.2f}'.format(wallet.available_balance)"/> <span class="oa-stat-unit" t-esc="wallet.currency_id.name"/>
+                        </div>
+                        <div class="oa-stat-foot">Ready to send right now</div>
+                    </div>
+                    <div class="oa-stat">
+                        <div class="oa-stat-head">
+                            <span class="oa-stat-icon oa-tone-blue"><t t-call="oa_airtime.portal_icon"><t t-set="icon" t-value="'clock'"/></t></span>
+                            <div class="oa-balance-label">Reserved</div>
+                        </div>
+                        <div class="oa-stat-value">
+                            <t t-esc="'{:,.2f}'.format(wallet.reserved_balance)"/> <span class="oa-stat-unit" t-esc="wallet.currency_id.name"/>
+                        </div>
+                        <div class="oa-stat-foot">Held for sends in progress</div>
+                    </div>
+                    <div class="oa-stat">
+                        <div class="oa-stat-head">
+                            <span class="oa-stat-icon oa-tone-orange"><t t-call="oa_airtime.portal_icon"><t t-set="icon" t-value="'alert'"/></t></span>
+                            <div class="oa-balance-label">Low-balance alert</div>
+                        </div>
+                        <div class="oa-stat-value">
+                            <t t-if="organization.low_balance_threshold">
+                                <t t-esc="'{:,.2f}'.format(organization.low_balance_threshold)"/> <span class="oa-stat-unit" t-esc="wallet.currency_id.name"/>
+                            </t>
+                            <t t-else="">Off</t>
+                        </div>
+                        <div class="oa-stat-foot">Email when the balance drops below this</div>
+                    </div>
+                </div>
+
+                <div class="oa-card" t-if="not is_finance">
+                    <div class="oa-card-header"><span class="oa-card-title"><t t-call="oa_airtime.portal_icon"><t t-set="icon" t-value="'wallet'"/></t>Request a Top-Up</span></div>
+                    <div class="oa-card-body">
+                        <div class="oa-hint" style="margin:0 0 12px;">
+                            Pay Dibon first (M-Pesa or bank transfer), then enter the amount and your payment
+                            reference below. We add the units once we've confirmed the payment.
+                        </div>
+                        <form action="/my/wallet/topup" method="post">
+                            <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                            <input type="hidden" name="topup_nonce" t-att-value="topup_nonce"/>
+                            <div class="oa-form-row" style="align-items:flex-start;">
+                                <div class="oa-field">
+                                    <label class="oa-form-label">Amount</label>
+                                    <input type="number" step="0.01" min="0" name="amount" id="oa_topup_amount"
+                                           class="oa-input" required="required"/>
+                                    <div class="oa-quick">
+                                        <button type="button" onclick="document.getElementById('oa_topup_amount').value=1000">1,000</button>
+                                        <button type="button" onclick="document.getElementById('oa_topup_amount').value=5000">5,000</button>
+                                        <button type="button" onclick="document.getElementById('oa_topup_amount').value=10000">10,000</button>
+                                        <button type="button" onclick="document.getElementById('oa_topup_amount').value=50000">50,000</button>
+                                    </div>
+                                </div>
+                                <div class="oa-field">
+                                    <label class="oa-form-label">Payment Reference</label>
+                                    <input type="text" name="payment_reference" class="oa-input" maxlength="64"
+                                           placeholder="e.g. SJK4XY2ABC" required="required"/>
+                                    <div class="oa-hint">M-Pesa code or bank transfer reference</div>
+                                </div>
+                            </div>
+                            <div class="oa-form-row">
+                                <div class="oa-field">
+                                    <label class="oa-form-label">Note (optional)</label>
+                                    <input type="text" name="note" class="oa-input" maxlength="255"/>
+                                </div>
+                                <div class="oa-field" style="flex:0 0 auto;">
+                                    <button type="submit" class="oa-btn oa-btn-accent">Request Top-Up</button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="oa-grid-2">
+                <div class="oa-card">
+                    <div class="oa-card-header"><span class="oa-card-title"><t t-call="oa_airtime.portal_icon"><t t-set="icon" t-value="'alert'"/></t>Low-Balance Alert</span></div>
+                    <div class="oa-card-body">
+                        <t t-if="is_org_admin">
+                            <form action="/my/wallet/alert" method="post" class="oa-download-row">
+                                <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                                <div class="oa-field">
+                                    <label class="oa-form-label" for="oa_low_balance">Alert me below</label>
+                                    <input type="number" step="0.01" min="0" name="low_balance_threshold"
+                                           id="oa_low_balance" class="oa-input"
+                                           t-att-value="organization.low_balance_threshold and '%.2f' % organization.low_balance_threshold or ''" placeholder="Off"/>
+                                </div>
+                                <button type="submit" class="oa-btn">Save</button>
+                            </form>
+                            <div class="oa-hint">
+                                Org Admins and Finance get one email when the available balance drops below this.
+                                Leave empty or 0 to turn it off.
+                            </div>
+                        </t>
+                        <t t-else="">
+                            <div class="oa-hint" style="margin:0;">
+                                <t t-if="organization.low_balance_threshold">
+                                    Your Org Admins and Finance get an email when the balance drops below
+                                    <t t-esc="'{:,.2f}'.format(organization.low_balance_threshold)"/> <t t-esc="wallet.currency_id.name"/>.
+                                </t>
+                                <t t-else="">No low-balance alert is set. An Org Admin can turn one on here.</t>
+                            </div>
+                        </t>
+                    </div>
+                </div>
+
+                <div class="oa-card" id="downloads">
+                    <div class="oa-card-header"><span class="oa-card-title"><t t-call="oa_airtime.portal_icon"><t t-set="icon" t-value="'download'"/></t>Downloads</span></div>
+                    <div class="oa-card-body">
+                        <form method="get" action="/my/wallet/statement.csv">
+                            <div class="oa-download-row">
+                                <div class="oa-field">
+                                    <label class="oa-form-label" for="oa_dl_from">From</label>
+                                    <input type="date" name="date_from" id="oa_dl_from" class="oa-input"
+                                           t-att-value="statement_from"/>
+                                </div>
+                                <div class="oa-field">
+                                    <label class="oa-form-label" for="oa_dl_to">To</label>
+                                    <input type="date" name="date_to" id="oa_dl_to" class="oa-input"
+                                           t-att-value="statement_to"/>
+                                </div>
+                            </div>
+                            <div class="oa-actions" style="margin:14px 0 0;">
+                                <button type="submit" class="oa-btn oa-btn-primary">Wallet statement</button>
+                                <button type="submit" class="oa-btn" formaction="/my/disbursements/export.csv">
+                                    Every send
+                                </button>
+                            </div>
+                            <div class="oa-hint">
+                                CSV files. The statement lists each top-up, send, refund and fee with a running
+                                balance. "Every send" lists each number, amount and result.
+                                For charts and schedule reports, see <a href="/my/reports">Reports</a>.
+                            </div>
+                        </form>
+                    </div>
+                </div>
+                </div>
+
+                <div class="oa-card">
+                    <div class="oa-card-header"><span class="oa-card-title"><t t-call="oa_airtime.portal_icon"><t t-set="icon" t-value="'clock'"/></t>Recent Top-Ups</span></div>
+                    <div class="oa-card-body" style="padding:0;">
+                        <table class="oa-table">
+                            <thead>
+                                <tr><th>Date</th><th>Amount</th><th>Payment Reference</th><th>Status</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="topups" t-as="topup">
+                                    <td t-esc="topup.create_date"/>
+                                    <td><t t-esc="'{:,.2f}'.format(topup.amount)"/> <t t-esc="topup.currency_id.name"/></td>
+                                    <td t-esc="topup.payment_reference or ''"/>
+                                    <td>
+                                        <t t-set="st" t-value="topup._oa_portal_status()"/>
+                                        <span t-attf-class="oa-badge oa-badge-#{st[1]}" t-esc="st[0]"/>
+                                        <div t-if="topup.state == 'rejected' and topup.rejection_reason" class="oa-hint"
+                                             t-esc="topup.rejection_reason"/>
+                                    </td>
+                                </tr>
+                                <tr t-if="not topups">
+                                    <td colspan="4" class="oa-empty">No top-ups yet.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </t>
+    </template>
+
+    <template id="portal_overview_page" name="Airtime: Overview">
+        <t t-call="portal.portal_layout">
+            <t t-set="no_breadcrumbs" t-value="True"/>
+            <div class="container oa-portal-wrap">
+                <div class="oa-hero">
+                    <div class="oa-hero-top">
+                        <div class="oa-hero-mark" t-esc="(organization.name or '?')[:1].upper()"/>
+                        <div>
+                            <div class="oa-page-title" t-esc="organization.name"/>
+                            <div class="oa-subtitle">How your airtime sends are going</div>
+                        </div>
+                    </div>
+                    <t t-call="oa_airtime.portal_nav"/>
+                </div>
+
+                <t t-set="currency" t-value="wallet.currency_id"/>
+                <t t-set="is_low" t-value="currency.compare_amounts(wallet.available_balance, 0) &lt;= 0 or (organization.low_balance_threshold and currency.compare_amounts(wallet.available_balance, organization.low_balance_threshold) &lt; 0)"/>
+                <div t-if="is_low" class="oa-alert oa-alert-error">
+                    Your balance is low. Sends fail once it runs out.
+                    <a href="/my/wallet" t-if="not is_finance">Request a top-up</a>
+                </div>
+
+                <div class="oa-stats">
+                    <div t-attf-class="oa-stat oa-stat-feature #{is_low and 'oa-stat-warn' or ''}">
+                        <div class="oa-stat-head">
+                            <span class="oa-stat-icon"><t t-call="oa_airtime.portal_icon"><t t-set="icon" t-value="'wallet'"/></t></span>
+                            <div class="oa-balance-label">Available balance</div>
+                        </div>
+                        <div class="oa-stat-value">
+                            <t t-esc="'{:,.2f}'.format(wallet.available_balance)"/> <span class="oa-stat-unit" t-esc="currency.name"/>
+                        </div>
+                        <div class="oa-stat-foot">
+                            <t t-if="wallet.reserved_balance">
+                                <t t-esc="'{:,.2f}'.format(wallet.reserved_balance)"/> held for sends in progress ·
+                            </t>
+                            <a href="/my/wallet">Open wallet</a>
+                        </div>
+                    </div>
+                    <div class="oa-stat">
+                        <div class="oa-stat-head">
+                            <span class="oa-stat-icon oa-tone-purple"><t t-call="oa_airtime.portal_icon"><t t-set="icon" t-value="'trend'"/></t></span>
+                            <div class="oa-balance-label">Sent in <t t-esc="month_label"/></div>
+                        </div>
+                        <div class="oa-stat-value">
+                            <t t-esc="'{:,.2f}'.format(month_spend)"/> <span class="oa-stat-unit" t-esc="currency.name"/>
+                        </div>
+                        <div class="oa-stat-foot">Airtime delivered, plus fees</div>
+                    </div>
+                    <div class="oa-stat">
+                        <div class="oa-stat-head">
+                            <span class="oa-stat-icon oa-tone-green"><t t-call="oa_airtime.portal_icon"><t t-set="icon" t-value="'phone'"/></t></span>
+                            <div class="oa-balance-label">Numbers topped up</div>
+                        </div>
+                        <div class="oa-stat-value">
+                            <t t-esc="'{:,}'.format(sent_count)"/> <span class="oa-stat-unit">in <t t-esc="month_label"/></span>
+                        </div>
+                        <div class="oa-stat-foot">
+                            <t t-if="success_rate is not None">
+                                <t t-esc="success_rate"/>% succeeded<t t-if="failed_count"> · <t t-esc="failed_count"/> failed</t>
+                                <div class="oa-meter oa-meter-green"><span t-attf-style="width:#{success_rate}%;"/></div>
+                            </t>
+                            <t t-else="">Nothing finished yet</t>
+                        </div>
+                    </div>
+                    <div t-attf-class="oa-stat #{awaiting_approval and 'oa-stat-warn' or ''}">
+                        <div class="oa-stat-head">
+                            <span class="oa-stat-icon oa-tone-orange"><t t-call="oa_airtime.portal_icon"><t t-set="icon" t-value="'clock'"/></t></span>
+                            <div class="oa-balance-label">Awaiting approval</div>
+                        </div>
+                        <div class="oa-stat-value">
+                            <t t-esc="awaiting_approval"/> <span class="oa-stat-unit">send(s)</span>
+                        </div>
+                        <div class="oa-stat-foot">
+                            <a t-if="is_approver and approvals_pending" href="/my/approvals">
+                                <t t-esc="approvals_pending"/> for you to review
+                            </a>
+                            <t t-else="">Nothing goes out until approved</t>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="oa-actions">
+                    <a href="/my/disbursements" class="oa-btn oa-btn-primary">
+                        <t t-call="oa_airtime.portal_icon"><t t-set="icon" t-value="'send'"/></t>Send airtime
+                    </a>
+                    <a t-if="not is_finance" href="/my/wallet" class="oa-btn">
+                        <t t-call="oa_airtime.portal_icon"><t t-set="icon" t-value="'wallet'"/></t>Request top-up
+                    </a>
+                    <a href="/my/reports" class="oa-btn">
+                        <t t-call="oa_airtime.portal_icon"><t t-set="icon" t-value="'reports'"/></t>Reports
+                    </a>
+                </div>
+
+                <div class="oa-grid-2">
+                    <div class="oa-card">
+                        <div class="oa-card-header">
+                            <span class="oa-card-title">
+                                <t t-call="oa_airtime.portal_icon"><t t-set="icon" t-value="'trend'"/></t>
+                                Daily spend, last <t t-esc="len(chart)"/> days
+                            </span>
+                            <span class="oa-chart-peak">
+                                Peak <t t-esc="'{:,.0f}'.format(chart_max)"/> <t t-esc="currency.name"/>
+                            </span>
+                        </div>
+                        <div class="oa-card-body">
+                            <t t-if="chart_max">
+                                <div class="oa-chart" role="list" aria-label="Daily spend">
+                                    <div t-foreach="chart" t-as="bar" class="oa-chart-col" role="listitem" tabindex="0"
+                                         t-att-aria-label="'%s: %s %s' % (bar['label'], '{:,.2f}'.format(bar['amount']), currency.name)">
+                                        <div class="oa-chart-bar" t-attf-style="height:#{bar['pct']}%;"/>
+                                        <div class="oa-chart-tip">
+                                            <t t-esc="bar['label']"/>: <strong t-esc="'{:,.2f}'.format(bar['amount'])"/>
+                                            <t t-esc="currency.name"/>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="oa-chart-axis">
+                                    <span t-esc="chart[0]['label']"/>
+                                    <span>Today</span>
+                                </div>
+                            </t>
+                            <div t-else="" class="oa-empty">No airtime sent in the last <t t-esc="len(chart)"/> days.</div>
+                        </div>
+                    </div>
+
+                    <div class="oa-card">
+                        <div class="oa-card-header">
+                            <span class="oa-card-title">
+                                <t t-call="oa_airtime.portal_icon"><t t-set="icon" t-value="'network'"/></t>
+                                By network, <t t-esc="month_label"/>
+                            </span>
+                        </div>
+                        <div class="oa-card-body" t-att-style="by_product and 'padding:0;' or None">
+                            <table t-if="by_product" class="oa-table">
+                                <thead>
+                                    <tr><th>Product</th><th>Numbers</th><th style="text-align:right;">Amount</th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr t-foreach="by_product" t-as="product">
+                                        <td style="width:50%;">
+                                            <t t-esc="product['name']"/>
+                                            <div class="oa-meter"><span t-attf-style="width:#{product['pct']}%;"/></div>
+                                        </td>
+                                        <td t-esc="'{:,}'.format(product['count'])"/>
+                                        <td style="text-align:right;white-space:nowrap;">
+                                            <t t-esc="'{:,.2f}'.format(product['amount'])"/> <t t-esc="currency.name"/>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                            <div t-else="" class="oa-empty">No successful sends this month yet.</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="oa-card">
+                    <div class="oa-card-header">
+                        <span class="oa-card-title">
+                            <t t-call="oa_airtime.portal_icon"><t t-set="icon" t-value="'send'"/></t>
+                            Recent sends
+                        </span>
+                        <span style="display:flex;gap:8px;">
+                            <button type="button" class="oa-btn oa-btn-sm" onclick="window.location.reload();">
+                                <t t-call="oa_airtime.portal_icon"><t t-set="icon" t-value="'refresh'"/></t>Refresh
+                            </button>
+                            <a href="/my/disbursements" class="oa-btn oa-btn-sm">See all</a>
+                        </span>
+                    </div>
+                    <div class="oa-card-body oa-scroll" style="padding:0;">
+                        <table class="oa-table">
+                            <thead>
+                                <tr><th>Send</th><th>Date</th><th>Status</th><th>Numbers</th><th>Amount</th><th/></tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="recent_batches" t-as="batch">
+                                    <td><strong t-esc="batch.name"/></td>
+                                    <td t-esc="batch.create_date" t-options="{'widget': 'datetime'}"/>
+                                    <td>
+                                        <t t-set="st" t-value="batch._oa_portal_status()"/>
+                                        <span t-attf-class="oa-badge oa-badge-#{st[1]}" t-esc="st[0]"/>
+                                    </td>
+                                    <td><t t-esc="batch.success_count"/>/<t t-esc="batch.total_lines"/></td>
+                                    <td><t t-esc="'{:,.2f}'.format(batch.total_amount)"/> <t t-esc="batch.currency_id.name"/></td>
+                                    <td><a t-attf-href="/my/disbursements/#{batch.id}" class="oa-btn oa-btn-sm">View</a></td>
+                                </tr>
+                                <tr t-if="not recent_batches">
+                                    <td colspan="6" class="oa-empty">
+                                        No sends yet. <a href="/my/disbursements">Send your first airtime</a>.
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </t>
+    </template>
+
+    <template id="portal_reports_page" name="Airtime: Reports">
+        <t t-call="portal.portal_layout">
+            <t t-set="no_breadcrumbs" t-value="True"/>
+            <div class="container oa-portal-wrap">
+                <div class="oa-hero">
+                    <div class="oa-hero-top">
+                        <div class="oa-hero-mark" t-esc="(organization.name or '?')[:1].upper()"/>
+                        <div>
+                            <div class="oa-page-title" t-esc="organization.name"/>
+                            <div class="oa-subtitle">Reports: what went out, how it went, and what's scheduled next</div>
+                        </div>
+                    </div>
+                    <t t-call="oa_airtime.portal_nav"/>
+                </div>
+
+                <div class="oa-toolbar">
+                    <div class="oa-chips">
+                        <a t-foreach="periods" t-as="option" t-attf-href="/my/reports?period=#{option[0]}"
+                           t-attf-class="oa-chip #{period == option[0] and 'active' or ''}" t-esc="option[1]"/>
+                    </div>
+                    <form method="get" action="/my/reports" class="oa-range">
+                        <input type="date" name="date_from" class="oa-input" t-att-value="date_from" aria-label="From"/>
+                        <span class="oa-muted">to</span>
+                        <input type="date" name="date_to" class="oa-input" t-att-value="date_to" aria-label="To"/>
+                        <button type="submit" t-attf-class="oa-btn oa-btn-sm #{period == 'custom' and 'oa-btn-primary' or ''}">Apply</button>
+                    </form>
+                </div>
+                <div class="oa-period">Showing <strong t-esc="period_label"/></div>
+
+                <div class="oa-stats">
+                    <div class="oa-stat oa-stat-feature">
+                        <div class="oa-stat-head">
+                            <span class="oa-stat-icon"><t t-call="oa_airtime.portal_icon"><t t-set="icon" t-value="'trend'"/></t></span>
+                            <div class="oa-balance-label">Airtime delivered</div>
+                        </div>
+                        <div class="oa-stat-value">
+                            <t t-esc="'{:,.2f}'.format(kpi_delivered)"/> <span class="oa-stat-unit" t-esc="currency.name"/>
+                        </div>
+                        <div class="oa-stat-foot">
+                            <t t-if="kpi_sent">Average <t t-esc="'{:,.2f}'.format(kpi_average)"/> per number</t>
+                            <t t-else="">Nothing delivered in this period</t>
+                        </div>
+                    </div>
+                    <div class="oa-stat">
+                        <div class="oa-stat-head">
+                            <span class="oa-stat-icon oa-tone-green"><t t-call="oa_airtime.portal_icon"><t t-set="icon" t-value="'phone'"/></t></span>
+                            <div class="oa-balance-label">Numbers topped up</div>
+                        </div>
+                        <div class="oa-stat-value" t-esc="'{:,}'.format(kpi_sent)"/>
+                        <div class="oa-stat-foot"><t t-esc="'{:,}'.format(kpi_unique)"/> different numbers</div>
+                    </div>
+                    <div class="oa-stat">
+                        <div class="oa-stat-head">
+                            <span class="oa-stat-icon oa-tone-blue"><t t-call="oa_airtime.portal_icon"><t t-set="icon" t-value="'check'"/></t></span>
+                            <div class="oa-balance-label">Success rate</div>
+                        </div>
+                        <div class="oa-stat-value">
+                            <t t-if="kpi_rate is not None"><t t-esc="kpi_rate"/><span class="oa-stat-unit">%</span></t>
+                            <t t-else="">–</t>
+                        </div>
+                        <div class="oa-stat-foot">
+                            <t t-esc="'{:,}'.format(kpi_failed)"/> failed
+                            <div t-if="kpi_rate is not None" class="oa-meter oa-meter-green"><span t-attf-style="width:#{kpi_rate}%;"/></div>
+                        </div>
+                    </div>
+                    <div class="oa-stat">
+                        <div class="oa-stat-head">
+                            <span class="oa-stat-icon oa-tone-purple"><t t-call="oa_airtime.portal_icon"><t t-set="icon" t-value="'send'"/></t></span>
+                            <div class="oa-balance-label">Sends</div>
+                        </div>
+                        <div class="oa-stat-value" t-esc="'{:,}'.format(kpi_batches)"/>
+                        <div class="oa-stat-foot">Single, bulk, group, scheduled and API</div>
+                    </div>
+                </div>
+
+                <div class="oa-card">
+                    <div class="oa-card-header">
+                        <span class="oa-card-title">
+                            <t t-call="oa_airtime.portal_icon"><t t-set="icon" t-value="'reports'"/></t>
+                            Airtime delivered, <t t-esc="trend_weekly and 'by week' or 'by day'"/>
+                        </span>
+                        <span class="oa-chart-peak" t-if="trend_max">
+                            Peak <t t-esc="'{:,.0f}'.format(trend_max)"/> <t t-esc="currency.name"/>
+                        </span>
+                    </div>
+                    <div class="oa-card-body">
+                        <t t-if="trend_max">
+                            <div class="oa-chart" role="list" aria-label="Airtime delivered over time">
+                                <div t-foreach="trend" t-as="bar" class="oa-chart-col" role="listitem" tabindex="0"
+                                     t-att-aria-label="'%s: %s %s' % (bar['label'], '{:,.2f}'.format(bar['amount']), currency.name)">
+                                    <div class="oa-chart-bar" t-attf-style="height:#{bar['pct']}%;"/>
+                                    <div class="oa-chart-tip">
+                                        <t t-esc="bar['label']"/>: <strong t-esc="'{:,.2f}'.format(bar['amount'])"/>
+                                        <t t-esc="currency.name"/>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="oa-chart-axis">
+                                <span t-esc="trend[0]['label']"/>
+                                <span t-esc="trend[-1]['label']"/>
+                            </div>
+                        </t>
+                        <div t-else="" class="oa-empty">No airtime delivered in this period.</div>
+                    </div>
+                </div>
+
+                <div class="oa-card">
+                    <div class="oa-card-header">
+                        <span class="oa-card-title">
+                            <t t-call="oa_airtime.portal_icon"><t t-set="icon" t-value="'overview'"/></t>
+                            By type of send
+                        </span>
+                    </div>
+                    <div class="oa-card-body">
+                        <div class="oa-types">
+                            <div t-foreach="sources" t-as="row"
+                                 t-attf-class="oa-type #{not (row['batches'] or row['sent'] or row['failed']) and 'oa-type-dim' or ''}">
+                                <div class="oa-type-head">
+                                    <span class="oa-stat-icon oa-tone-purple">
+                                        <t t-call="oa_airtime.portal_icon"><t t-set="icon" t-value="row['icon']"/></t>
+                                    </span>
+                                    <t t-esc="row['label']"/>
+                                </div>
+                                <div class="oa-type-amount">
+                                    <t t-esc="'{:,.2f}'.format(row['amount'])"/> <span class="oa-stat-unit" t-esc="currency.name"/>
+                                </div>
+                                <div class="oa-meter"><span t-attf-style="width:#{row['pct']}%;"/></div>
+                                <div class="oa-type-meta">
+                                    <span><t t-esc="'{:,}'.format(row['batches'])"/> send(s) · <t t-esc="'{:,}'.format(row['sent'])"/> delivered</span>
+                                    <span t-if="row['rate'] is not None"
+                                          t-attf-class="oa-badge #{row['rate'] &gt;= 90 and 'oa-badge-green' or (row['rate'] &gt;= 60 and 'oa-badge-yellow' or 'oa-badge-red')}">
+                                        <t t-esc="row['rate']"/>%
+                                    </span>
+                                </div>
+                                <div t-if="row['failed'] or row['pending']" class="oa-muted" style="margin-top:4px;">
+                                    <t t-if="row['failed']"><t t-esc="row['failed']"/> failed</t>
+                                    <t t-if="row['failed'] and row['pending']"> · </t>
+                                    <t t-if="row['pending']"><t t-esc="row['pending']"/> still going</t>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="oa-card">
+                    <div class="oa-card-header">
+                        <span class="oa-card-title">
+                            <t t-call="oa_airtime.portal_icon"><t t-set="icon" t-value="'scheduled'"/></t>
+                            Schedules
+                        </span>
+                        <span class="oa-hint">
+                            <t t-esc="schedules_active"/> active · runs in this period are counted below
+                        </span>
+                    </div>
+                    <div t-if="schedules" class="oa-card-body" style="padding-bottom:4px;">
+                        <div t-if="schedule_shortfall" class="oa-alert oa-alert-warn">
+                            <t t-call="oa_airtime.portal_icon"><t t-set="icon" t-value="'alert'"/></t>
+                            <div>
+                                The next <t t-esc="schedule_horizon"/> days of scheduled sends need
+                                <strong><t t-esc="'{:,.2f}'.format(schedule_commitment)"/> <t t-esc="currency.name"/></strong>,
+                                <t t-esc="'{:,.2f}'.format(schedule_shortfall)"/> more than your available balance.
+                                A run the wallet can't cover is skipped.
+                                <a t-if="not is_finance" href="/my/wallet">Request a top-up</a>
+                            </div>
+                        </div>
+                        <div t-elif="schedule_commitment" class="oa-alert oa-alert-info">
+                            <t t-call="oa_airtime.portal_icon"><t t-set="icon" t-value="'check'"/></t>
+                            <div>
+                                Your balance covers the next <t t-esc="schedule_horizon"/> days of scheduled sends
+                                (<t t-esc="'{:,.2f}'.format(schedule_commitment)"/> <t t-esc="currency.name"/>
+                                over <t t-esc="upcoming_total"/> run(s)).
+                            </div>
+                        </div>
+                    </div>
+                    <div class="oa-card-body oa-scroll" style="padding:0;">
+                        <table t-if="schedules" class="oa-table">
+                            <thead>
+                                <tr>
+                                    <th>Schedule</th><th>Repeats</th><th>Next run</th>
+                                    <th class="oa-num">Per run</th><th class="oa-num">Runs</th>
+                                    <th class="oa-num">Delivered</th><th>Success</th><th>Last run</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="schedules" t-as="row">
+                                    <td>
+                                        <strong t-esc="row['schedule'].name"/>
+                                        <div class="oa-muted">
+                                            <t t-esc="row['recipients']"/> number(s)<t t-if="row['schedule'].group_id"> · group
+                                            <t t-esc="row['schedule'].group_id.name"/></t>
+                                        </div>
+                                    </td>
+                                    <td t-esc="row['frequency']"/>
+                                    <td>
+                                        <span t-if="row['schedule']._is_due()" class="oa-badge oa-badge-yellow">Due, sending shortly</span>
+                                        <t t-elif="row['schedule'].active" t-esc="row['next_run']"/>
+                                        <span t-else="" class="oa-badge oa-badge-gray">Stopped</span>
+                                    </td>
+                                    <td class="oa-num"><t t-esc="'{:,.2f}'.format(row['per_run'])"/></td>
+                                    <td class="oa-num" t-esc="row['runs']"/>
+                                    <td class="oa-num"><t t-esc="'{:,.2f}'.format(row['delivered'])"/></td>
+                                    <td style="min-width:110px;">
+                                        <t t-if="row['rate'] is not None">
+                                            <t t-esc="row['rate']"/>%
+                                            <div class="oa-meter oa-meter-green"><span t-attf-style="width:#{row['rate']}%;"/></div>
+                                        </t>
+                                        <span t-else="" class="oa-muted">–</span>
+                                    </td>
+                                    <td>
+                                        <t t-if="row['last_run']">
+                                            <t t-set="st" t-value="row['last_run']._oa_portal_status()"/>
+                                            <a t-attf-href="/my/disbursements/#{row['last_run'].id}"
+                                               t-attf-class="oa-badge oa-badge-#{st[1]}" style="text-decoration:none;" t-esc="st[0]"/>
+                                        </t>
+                                        <span t-else="" class="oa-muted">Not run yet</span>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <div t-else="" class="oa-empty">
+                            No schedules yet. <a href="/my/disbursements">Set one up</a> to send the same airtime every day, week or month.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="oa-grid-2">
+                    <div class="oa-card">
+                        <div class="oa-card-header">
+                            <span class="oa-card-title">
+                                <t t-call="oa_airtime.portal_icon"><t t-set="icon" t-value="'calendar'"/></t>
+                                Coming up, next <t t-esc="schedule_horizon"/> days
+                            </span>
+                            <span t-if="upcoming_total &gt; len(upcoming_runs)" class="oa-hint">
+                                First <t t-esc="len(upcoming_runs)"/> of <t t-esc="upcoming_total"/>
+                            </span>
+                        </div>
+                        <div class="oa-card-body">
+                            <ul t-if="upcoming_runs" class="oa-timeline">
+                                <li t-foreach="upcoming_runs" t-as="run">
+                                    <div class="oa-date-tile">
+                                        <b t-esc="run['day']"/>
+                                        <span t-esc="run['month']"/>
+                                    </div>
+                                    <div class="oa-grow">
+                                        <div class="oa-ellipsis"><strong t-esc="run['schedule'].name"/></div>
+                                        <div class="oa-muted"><t t-esc="run['time']"/> · <t t-esc="run['schedule']._recipient_count()"/> number(s)</div>
+                                    </div>
+                                    <div class="oa-num" style="white-space:nowrap;font-weight:700;">
+                                        <t t-esc="'{:,.2f}'.format(run['amount'])"/> <span class="oa-stat-unit" t-esc="currency.name"/>
+                                    </div>
+                                </li>
+                            </ul>
+                            <div t-else="" class="oa-empty">Nothing scheduled in the next <t t-esc="schedule_horizon"/> days.</div>
+                        </div>
+                    </div>
+
+                    <div class="oa-card">
+                        <div class="oa-card-header">
+                            <span class="oa-card-title">
+                                <t t-call="oa_airtime.portal_icon"><t t-set="icon" t-value="'check'"/></t>
+                                Delivered vs failed
+                            </span>
+                        </div>
+                        <div class="oa-card-body">
+                            <div t-if="kpi_sent or kpi_failed" class="oa-split">
+                                <div class="oa-donut" t-attf-style="--p:#{kpi_rate or 0};"><b><t t-esc="kpi_rate"/>%</b></div>
+                                <div class="oa-legend">
+                                    <div><span style="background:#0b9a55;"/><t t-esc="'{:,}'.format(kpi_sent)"/> delivered</div>
+                                    <div><span style="background:#f6d5cf;"/><t t-esc="'{:,}'.format(kpi_failed)"/> failed</div>
+                                </div>
+                            </div>
+                            <div t-else="" class="oa-empty">No finished sends in this period.</div>
+                            <t t-if="failures">
+                                <div class="oa-form-label" style="margin-top:20px;">Top reasons for failure</div>
+                                <table class="oa-table">
+                                    <tbody>
+                                        <tr t-foreach="failures" t-as="failure">
+                                            <td style="white-space:normal;" t-esc="failure['reason']"/>
+                                            <td class="oa-num"><span class="oa-badge oa-badge-red" t-esc="failure['count']"/></td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </t>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="oa-grid-2">
+                    <div class="oa-card">
+                        <div class="oa-card-header">
+                            <span class="oa-card-title">
+                                <t t-call="oa_airtime.portal_icon"><t t-set="icon" t-value="'network'"/></t>
+                                By network
+                            </span>
+                        </div>
+                        <div class="oa-card-body" t-att-style="by_product and 'padding:0;' or None">
+                            <table t-if="by_product" class="oa-table">
+                                <thead>
+                                    <tr><th>Product</th><th class="oa-num">Numbers</th><th class="oa-num">Amount</th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr t-foreach="by_product" t-as="product">
+                                        <td style="width:50%;">
+                                            <t t-esc="product['name']"/> <span class="oa-muted">· <t t-esc="product['share']"/>%</span>
+                                            <div class="oa-meter"><span t-attf-style="width:#{product['pct']}%;"/></div>
+                                        </td>
+                                        <td class="oa-num" t-esc="'{:,}'.format(product['count'])"/>
+                                        <td class="oa-num">
+                                            <t t-esc="'{:,.2f}'.format(product['amount'])"/> <t t-esc="currency.name"/>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                            <div t-else="" class="oa-empty">No airtime delivered in this period.</div>
+                        </div>
+                    </div>
+
+                    <div class="oa-card">
+                        <div class="oa-card-header">
+                            <span class="oa-card-title">
+                                <t t-call="oa_airtime.portal_icon"><t t-set="icon" t-value="'download'"/></t>
+                                Download this period
+                            </span>
+                        </div>
+                        <div class="oa-card-body">
+                            <div class="oa-actions" style="flex-direction:column;align-items:stretch;margin:0;">
+                                <a class="oa-btn" t-attf-href="/my/disbursements/export.csv?date_from=#{date_from}&amp;date_to=#{date_to}">
+                                    <t t-call="oa_airtime.portal_icon"><t t-set="icon" t-value="'phone'"/></t>Every send (each number and result)
+                                </a>
+                                <a class="oa-btn" t-attf-href="/my/reports/schedules.csv?date_from=#{date_from}&amp;date_to=#{date_to}">
+                                    <t t-call="oa_airtime.portal_icon"><t t-set="icon" t-value="'scheduled'"/></t>Scheduled runs
+                                </a>
+                                <a class="oa-btn" t-attf-href="/my/wallet/statement.csv?date_from=#{date_from}&amp;date_to=#{date_to}">
+                                    <t t-call="oa_airtime.portal_icon"><t t-set="icon" t-value="'wallet'"/></t>Wallet statement
+                                </a>
+                            </div>
+                            <div class="oa-hint" style="margin-top:12px;">CSV files for <t t-esc="period_label"/>, ready for Excel or Google Sheets.</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </t>
+    </template>
+
+    <template id="portal_disbursement_page" name="Airtime: Send Airtime">
+        <t t-call="portal.portal_layout">
+            <t t-set="no_breadcrumbs" t-value="True"/>
+            <div class="container oa-portal-wrap">
+                <div class="oa-hero">
+                    <div class="oa-hero-top">
+                        <div class="oa-hero-mark" t-esc="(organization.name or '?')[:1].upper()"/>
+                        <div>
+                            <div class="oa-page-title" t-esc="organization.name"/>
+                            <div class="oa-subtitle">Send airtime, upload a batch, or schedule a recurring send</div>
+                        </div>
+                    </div>
+                    <t t-call="oa_airtime.portal_nav"/>
+                </div>
+
+                <t t-call="oa_airtime.portal_funds_alert"/>
+                <t t-if="request.params.get('oa_error') == 'invalid_input'">
+                    <div class="oa-alert oa-alert-error">Please fill in all required fields.</div>
+                </t>
+                <t t-if="request.params.get('oa_error') == 'invalid_number'">
+                    <div class="oa-alert oa-alert-error">That isn't a valid phone number. Use 07XXXXXXXX, 2547XXXXXXXX or +2547XXXXXXXX.</div>
+                </t>
+                <t t-if="request.params.get('oa_error') == 'duplicate_number'">
+                    <div class="oa-alert oa-alert-error">Each phone number can only appear once per send.</div>
+                </t>
+                <t t-if="request.params.get('oa_error') == 'conflict'">
+                    <div class="oa-alert oa-alert-error">That request couldn't be processed. Please try again.</div>
+                </t>
+                <t t-if="request.params.get('oa_info') == 'already_submitted'">
+                    <div class="oa-alert oa-alert-info">That request is already being processed.</div>
+                </t>
+                <t t-if="request.params.get('oa_info') == 'schedule_created'">
+                    <div class="oa-alert oa-alert-info">Schedule created.</div>
+                </t>
+                <t t-if="request.params.get('oa_error') == 'group_exists'">
+                    <div class="oa-alert oa-alert-error">You already have a group with that name.</div>
+                </t>
+                <t t-if="request.params.get('oa_error') == 'group_deleted'">
+                    <div class="oa-alert oa-alert-error">That schedule's group was deleted, so it can't be resumed.</div>
+                </t>
+                <t t-if="request.params.get('oa_info') == 'group_deleted'">
+                    <div class="oa-alert oa-alert-info">Group deleted.</div>
+                </t>
+
+                <div t-if="schedule_error or bulk_error" class="oa-alert oa-alert-error" t-esc="schedule_error or bulk_error"/>
+                <t t-if="request.params.get('oa_info') in ('schedule_paused', 'schedule_resumed')">
+                    <div class="oa-alert oa-alert-info">
+                        <t t-if="request.params.get('oa_info') == 'schedule_paused'">Schedule paused. It won't send until you resume it; its past runs are kept.</t>
+                        <t t-else="">Schedule resumed.</t>
+                    </div>
+                </t>
+                <t t-if="request.params.get('oa_info') == 'schedule_deleted'">
+                    <div class="oa-alert oa-alert-info">Schedule deleted. Airtime it already sent still shows in your batches and reports.</div>
+                </t>
+                <t t-if="request.params.get('oa_error') == 'schedule_insufficient_funds'">
+                    <div class="oa-alert oa-alert-error">Nothing was sent: the wallet doesn't have enough for this run. <a href="/my/wallet">Top up</a> and try again.</div>
+                </t>
+                <t t-if="request.params.get('oa_error') == 'schedule_no_recipients'">
+                    <div class="oa-alert oa-alert-error">Nothing was sent: this schedule has nobody to send to.</div>
+                </t>
+                <div class="oa-tabbar">
+                    <div class="oa-subtabs" id="oa_disb_tabs" t-att-data-initial="initial_tab">
+                        <button type="button" class="active" data-tab="send">Send Airtime</button>
+                        <button type="button" data-tab="groups">Groups</button>
+                        <button type="button" data-tab="bulk">Bulk Upload</button>
+                        <button type="button" data-tab="schedules">Schedules</button>
+                    </div>
+                    <button type="button" class="oa-btn oa-open-batches">
+                        <t t-call="oa_airtime.portal_icon"><t t-set="icon" t-value="'clock'"/></t>Recent batches
+                        <span t-if="batches_in_progress" class="oa-count" t-esc="batches_in_progress"
+                              title="Still sending or waiting for approval"/>
+                    </button>
+                </div>
+
+                <div class="oa-tab-panel" data-panel="send">
+                <div class="oa-card">
+                    <div class="oa-card-body">
+                        <datalist id="oa_saved_numbers" t-if="saved_recipients">
+                            <option t-foreach="saved_recipients.items()" t-as="saved" t-att-value="saved[0]"
+                                    t-att-label="saved[1]['label'] or None"/>
+                        </datalist>
+                        <form action="/my/disbursements/single" method="post" id="oa_single_form"
+                              t-att-data-saved="saved_recipients_json">
+                            <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                            <input type="hidden" name="single_nonce" t-att-value="single_nonce"/>
+                            <t t-foreach="range(1, max_single_recipients + 1)" t-as="row">
+                                <div class="oa-recipient" t-att-hidden="'hidden' if row > 1 else None">
+                                    <div class="oa-field-phone">
+                                        <label class="oa-form-label" t-attf-for="msisdn_#{row}">Phone number</label>
+                                        <input type="text" t-att-name="'msisdn_%s' % row" t-attf-id="msisdn_#{row}"
+                                               class="oa-input oa-msisdn" placeholder="2547..." inputmode="tel"
+                                               t-att-list="saved_recipients and 'oa_saved_numbers' or None"
+                                               autocomplete="off"
+                                               t-att-required="'required' if row == 1 else None"/>
+                                    </div>
+                                    <div>
+                                        <label class="oa-form-label" t-attf-for="product_id_#{row}">Network</label>
+                                        <select t-att-name="'product_id_%s' % row" t-attf-id="product_id_#{row}" class="oa-select">
+                                            <t t-foreach="products" t-as="product">
+                                                <option t-att-value="product.id" t-esc="product.name"/>
+                                            </t>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="oa-form-label" t-attf-for="amount_#{row}">Amount</label>
+                                        <input type="number" step="0.01" min="0" t-att-name="'amount_%s' % row"
+                                               t-attf-id="amount_#{row}" class="oa-input oa-single-amount"
+                                               t-att-required="'required' if row == 1 else None"/>
+                                    </div>
+                                    <div>
+                                        <button t-if="row > 1" type="button" class="oa-remove"
+                                                title="Remove this number" aria-label="Remove this number">×</button>
+                                    </div>
+                                </div>
+                            </t>
+                            <div class="oa-form-tools">
+                                <button type="button" class="oa-link-btn" id="oa_add_recipient">
+                                    + Add another number
+                                    <span class="oa-hint">(up to <t t-esc="max_single_recipients"/>)</span>
+                                </button>
+                                <div class="oa-quick">
+                                    <span class="oa-hint" style="margin:0;">Quick amount:</span>
+                                    <t t-foreach="[50, 100, 200, 500]" t-as="quick_amount">
+                                        <button type="button" t-esc="quick_amount"
+                                                t-att-onclick="'document.querySelectorAll(&quot;.oa-recipient:not([hidden]) .oa-single-amount&quot;).forEach(function(el){el.value=%s;})' % quick_amount"/>
+                                    </t>
+                                </div>
+                            </div>
+                            <div class="oa-form-footer">
+                                <label class="oa-check" style="margin:0;">
+                                    <input type="checkbox" name="dry_run" value="1" id="single_dry_run"/>
+                                    Preview only — don't actually send
+                                </label>
+                                <span class="oa-hint" style="margin:0 0 0 auto;">
+                                    Available: <strong><t t-esc="'{:,.2f}'.format(organization.wallet_id.available_balance)"/>
+                                    <t t-esc="organization.currency_id.name"/></strong>
+                                </span>
+                                <button type="submit" class="oa-btn oa-btn-primary">Send</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+                <div class="oa-hint" style="margin:-10px 0 20px;">
+                    If your organization requires approval, an approver has to approve this before it sends.
+                    Track it under <button type="button" class="oa-link-btn oa-open-batches" style="font-size:inherit;">Recent batches</button>.
+                </div>
+                </div>
+
+                <div class="oa-tab-panel" data-panel="groups" hidden="hidden">
+                <div class="oa-card">
+                    <div class="oa-card-header">
+                        Saved Groups
+                        <span class="oa-hint" style="margin:0;font-weight:400;">
+                            Save a list once, then send to it or schedule it whenever you need.
+                        </span>
+                    </div>
+                    <div class="oa-card-body oa-scroll" style="padding:0;">
+                        <table class="oa-table">
+                            <thead>
+                                <tr><th>Group</th><th>Numbers</th><th>Total per send</th><th>Last sent</th><th/></tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="groups" t-as="group">
+                                    <td><a t-attf-href="/my/groups/#{group.id}" t-esc="group.name"/></td>
+                                    <td t-esc="group.recipient_count"/>
+                                    <td><t t-esc="'{:,.2f}'.format(group.total_amount)"/> <t t-esc="group.currency_id.name"/></td>
+                                    <td>
+                                        <t t-if="group.last_sent_at" t-esc="group.last_sent_at" t-options="{'widget': 'date'}"/>
+                                        <span t-else="" class="oa-hint">Never</span>
+                                    </td>
+                                    <td style="text-align:right;">
+                                        <a t-attf-href="/my/groups/#{group.id}#send" t-if="can_edit and group.recipient_count"
+                                           class="oa-btn oa-btn-sm oa-btn-primary">Send</a>
+                                        <a t-attf-href="/my/groups/#{group.id}" class="oa-btn oa-btn-sm">Open</a>
+                                    </td>
+                                </tr>
+                                <tr t-if="not groups">
+                                    <td colspan="5" class="oa-empty">
+                                        No groups yet. Create one below, or open a past send and choose "Save as group".
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="oa-card" t-if="can_edit">
+                    <div class="oa-card-header">New Group</div>
+                    <div class="oa-card-body">
+                        <form action="/my/groups" method="post" enctype="multipart/form-data">
+                            <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                            <div class="oa-form-row">
+                                <div class="oa-field">
+                                    <label class="oa-form-label" for="oa_group_name">Name</label>
+                                    <input type="text" name="name" id="oa_group_name" class="oa-input" maxlength="80"
+                                           placeholder="e.g. Field sales team" required="required"/>
+                                </div>
+                                <div class="oa-field">
+                                    <label class="oa-form-label" for="oa_group_csv">Recipients CSV (optional)</label>
+                                    <input type="file" name="csv_file" id="oa_group_csv" class="oa-input" accept=".csv"/>
+                                </div>
+                                <div class="oa-field" style="flex:0 0 auto;">
+                                    <button type="submit" class="oa-btn oa-btn-primary">Create group</button>
+                                </div>
+                            </div>
+                            <div class="oa-hint">
+                                Columns: name (optional), msisdn, product_code, amount.
+                                <a href="/my/groups/template.csv">Download sample</a>.
+                                Or skip the file and add people one by one after creating it.
+                            </div>
+                        </form>
+                    </div>
+                </div>
+                </div>
+
+                <div class="oa-tab-panel" data-panel="bulk" hidden="hidden">
+                <div class="oa-grid-wide oa-bulk">
+                <div class="oa-card">
+                    <div class="oa-card-header">
+                        <span class="oa-card-title">
+                            <t t-call="oa_airtime.portal_icon"><t t-set="icon" t-value="'bulk'"/></t>Bulk upload (CSV)
+                        </span>
+                    </div>
+                    <div class="oa-card-body">
+                        <form action="/my/disbursements/bulk" method="post" enctype="multipart/form-data" id="oa_bulk_form"
+                              t-att-data-preview="bulk_preview_json">
+                            <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                            <input type="hidden" name="bulk_nonce" t-att-value="bulk_nonce"/>
+                            <label class="oa-drop" for="oa_bulk_csv">
+                                <t t-call="oa_airtime.portal_icon"><t t-set="icon" t-value="'bulk'"/></t>
+                                <strong id="oa_bulk_filename">Choose a CSV file</strong>
+                                <span class="oa-muted">or drop it here. You'll see every number before anything is sent.</span>
+                                <input type="file" name="csv_file" id="oa_bulk_csv" accept=".csv" required="required"/>
+                            </label>
+                            <div class="oa-hint" style="margin:12px 0 0;">
+                                Columns: msisdn, product_code, amount.
+                                <t t-if="products">Product codes: <t t-esc="', '.join(products.mapped('code'))"/>.</t>
+                                <a href="/my/disbursements/template.csv">Download sample template</a>
+                            </div>
+                            <div class="oa-when">
+                                <div class="oa-form-label">When</div>
+                                <div class="oa-seg" role="radiogroup" aria-label="When to send">
+                                    <label><input type="radio" name="send_when" value="now" checked="checked"/>
+                                        <t t-call="oa_airtime.portal_icon"><t t-set="icon" t-value="'send'"/></t>Send now</label>
+                                    <label><input type="radio" name="send_when" value="later"/>
+                                        <t t-call="oa_airtime.portal_icon"><t t-set="icon" t-value="'calendar'"/></t>Send later</label>
+                                </div>
+                                <div class="oa-when-at" id="oa_bulk_when_at" hidden="hidden">
+                                    <label class="oa-form-label" for="oa_bulk_send_at">Date and time</label>
+                                    <input type="datetime-local" name="send_at" id="oa_bulk_send_at" class="oa-input"/>
+                                    <div class="oa-hint">
+                                        In your time zone (<t t-esc="oa_tz_name"/>). It sends by itself then; the wallet
+                                        is checked again at that time, and you can cancel it until it goes out.
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="oa-form-footer">
+                                <label class="oa-check" style="margin:0;">
+                                    <input type="checkbox" name="dry_run" value="1" id="bulk_dry_run"/>
+                                    Preview only — don't actually send
+                                </label>
+                                <button type="submit" class="oa-btn oa-btn-primary" id="oa_bulk_submit">Upload &amp; Send</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="oa-card oa-preview">
+                    <div class="oa-card-header">
+                        <span class="oa-card-title">
+                            <t t-call="oa_airtime.portal_icon"><t t-set="icon" t-value="'phone'"/></t>Preview
+                        </span>
+                        <span class="oa-hint" id="oa_preview_count"/>
+                    </div>
+                    <div class="oa-card-body" id="oa_preview_body">
+                        <div class="oa-empty" style="padding:30px 0;">
+                            Choose a file to see who will get airtime, how much, and on which network.
+                        </div>
+                    </div>
+                </div>
+                </div>
+                </div>
+
+                <dialog class="oa-dialog" id="oa_batches_dialog" aria-labelledby="oa_batches_title">
+                    <div class="oa-dialog-head">
+                        <span class="oa-stat-icon oa-tone-purple">
+                            <t t-call="oa_airtime.portal_icon"><t t-set="icon" t-value="'clock'"/></t>
+                        </span>
+                        <div class="oa-grow">
+                            <h2 id="oa_batches_title">Recent batches</h2>
+                            <div class="oa-muted">Your last <t t-esc="len(batches)"/> sends, newest first</div>
+                        </div>
+                        <button type="button" class="oa-btn oa-btn-sm" title="Reload to see the latest status"
+                                onclick="history.replaceState(null, '', '#batches'); window.location.reload();">
+                            <t t-call="oa_airtime.portal_icon"><t t-set="icon" t-value="'refresh'"/></t>Refresh
+                        </button>
+                        <button type="button" class="oa-dialog-close" aria-label="Close" data-close="1" autofocus="autofocus">×</button>
+                    </div>
+                    <div class="oa-dialog-body">
+                        <table class="oa-table">
+                            <thead>
+                                <tr><th>Name</th><th class="oa-hide-sm">Source</th><th class="oa-hide-sm">Status</th><th class="oa-hide-sm">Delivered</th><th class="oa-num">Amount</th><th class="oa-hide-sm"/></tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="batches" t-as="batch" class="oa-row-link"
+                                    t-attf-data-href="/my/disbursements/#{batch.id}">
+                                    <td>
+                                        <strong t-esc="batch.name"/>
+                                        <div class="oa-muted" t-esc="batch.create_date" t-options="{'widget': 'datetime', 'format': 'd MMM, HH:mm'}"/>
+                                        <div t-if="batch._is_waiting_to_send()" class="oa-muted">
+                                            Sends <t t-esc="batch.send_at" t-options="{'widget': 'datetime', 'tz_name': oa_tz_name, 'format': 'd MMM, HH:mm'}"/>
+                                        </div>
+                                        <t t-set="st" t-value="batch._oa_portal_status()"/>
+                                        <div class="oa-show-sm"><span t-attf-class="oa-badge oa-badge-#{st[1]}" t-esc="st[0]"/></div>
+                                    </td>
+                                    <td class="oa-hide-sm"><span t-field="batch.source"/></td>
+                                    <td class="oa-hide-sm">
+                                        <span t-attf-class="oa-badge oa-badge-#{st[1]}" t-esc="st[0]"/>
+                                    </td>
+                                    <td class="oa-hide-sm"><t t-esc="batch.success_count"/>/<t t-esc="batch.total_lines"/></td>
+                                    <td class="oa-num"><t t-esc="'{:,.2f}'.format(batch.total_amount)"/> <t t-esc="batch.currency_id.name"/></td>
+                                    <td class="oa-num oa-hide-sm"><a t-attf-href="/my/disbursements/#{batch.id}" class="oa-btn oa-btn-sm">View</a></td>
+                                </tr>
+                                <tr t-if="not batches">
+                                    <td colspan="6" class="oa-empty">No batches yet. Your sends will show up here.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="oa-dialog-foot">
+                        Click a batch to see each number's result.
+                        For older sends and totals, open <a href="/my/reports">Reports</a>.
+                    </div>
+                </dialog>
+                <t t-call="oa_airtime.portal_confirm_dialog"/>
+
+                <div class="oa-tab-panel" data-panel="schedules" hidden="hidden">
+                <div class="oa-card">
+                    <div class="oa-card-header">
+                        <span class="oa-card-title">
+                            <t t-call="oa_airtime.portal_icon"><t t-set="icon" t-value="'scheduled'"/></t>New schedule
+                        </span>
+                        <span class="oa-hint">Send the same airtime again automatically, every day, week or month.</span>
+                    </div>
+                    <div class="oa-card-body">
+                        <div class="oa-hint" style="margin:0 0 10px;">
+                            Recipient CSV columns: msisdn, product_code, amount.
+                            <t t-if="products">Product codes: <t t-esc="', '.join(products.mapped('code'))"/>.</t>
+                            <a href="/my/disbursements/template.csv">Download sample template</a>
+                        </div>
+                        <form action="/my/disbursements/schedules" method="post" enctype="multipart/form-data">
+                            <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                            <div class="oa-form-row">
+                                <div class="oa-field">
+                                    <label class="oa-form-label">Name</label>
+                                    <input type="text" name="name" class="oa-input" required="required"/>
+                                </div>
+                                <div class="oa-field">
+                                    <label class="oa-form-label">Repeats</label>
+                                    <select name="recurrence" class="oa-select">
+                                        <option value="daily">Daily</option>
+                                        <option value="weekly">Weekly</option>
+                                        <option value="monthly" selected="selected">Monthly</option>
+                                    </select>
+                                </div>
+                                <div class="oa-field">
+                                    <label class="oa-form-label">Every</label>
+                                    <input type="number" name="interval_number" class="oa-input" value="1" min="1"/>
+                                </div>
+                                <div class="oa-field">
+                                    <label class="oa-form-label">First Run</label>
+                                    <input type="datetime-local" name="next_run_at" class="oa-input" required="required"/>
+                                </div>
+                            </div>
+                            <div class="oa-form-row">
+                                <div class="oa-field">
+                                    <label class="oa-form-label" for="oa_schedule_group">Send to</label>
+                                    <select name="group_id" id="oa_schedule_group" class="oa-select"
+                                            onchange="var csv=document.getElementById('oa_schedule_csv');csv.closest('.oa-field').hidden=!!this.value;csv.required=!this.value;">
+                                        <option t-foreach="groups.filtered('line_ids')" t-as="group" t-att-value="group.id">
+                                            <t t-esc="group.name"/> (<t t-esc="group.recipient_count"/> numbers)
+                                        </option>
+                                        <option value="">An uploaded CSV file</option>
+                                    </select>
+                                    <div class="oa-hint">A group is sent as it is on each run, so later edits are picked up.</div>
+                                </div>
+                                <div class="oa-field" t-att-hidden="groups.filtered('line_ids') and 'hidden' or None">
+                                    <label class="oa-form-label" for="oa_schedule_csv">Recipients CSV</label>
+                                    <input type="file" name="csv_file" id="oa_schedule_csv" class="oa-input" accept=".csv"
+                                           t-att-required="not groups.filtered('line_ids') and 'required' or None"/>
+                                </div>
+                                <div class="oa-field" style="flex:0 0 auto;">
+                                    <button type="submit" class="oa-btn oa-btn-primary">Create Schedule</button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="oa-card">
+                    <div class="oa-card-header">
+                        <span class="oa-card-title">
+                            <t t-call="oa_airtime.portal_icon"><t t-set="icon" t-value="'calendar'"/></t>Your schedules
+                        </span>
+                        <a href="/my/reports" class="oa-btn oa-btn-sm">
+                            <t t-call="oa_airtime.portal_icon"><t t-set="icon" t-value="'reports'"/></t>Schedule report
+                        </a>
+                    </div>
+                    <div class="oa-card-body oa-scroll" style="padding:0;">
+                        <table class="oa-table">
+                            <thead>
+                                <tr><th>Name</th><th>Repeats</th><th>Next run</th><th>Last run</th><th>Recipients</th><th class="oa-num">Per run</th><th>Status</th><th/></tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="schedules" t-as="schedule">
+                                    <t t-set="sinfo" t-value="schedule_info[schedule.id]"/>
+                                    <td><a t-attf-href="/my/disbursements/schedules/#{schedule.id}"><strong t-esc="schedule.name"/></a></td>
+                                    <td t-esc="schedule._frequency_label()"/>
+                                    <td>
+                                        <span t-if="schedule._is_due()" class="oa-badge oa-badge-yellow">Due, sending shortly</span>
+                                        <t t-elif="schedule.active" t-esc="schedule.next_run_at" t-options="{'widget': 'datetime', 'tz_name': oa_tz_name}"/>
+                                        <span t-elif="sinfo['paused_on']" class="oa-muted">Paused <t t-esc="sinfo['paused_on']"/></span>
+                                        <span t-else="" class="oa-muted">Paused</span>
+                                    </td>
+                                    <td>
+                                        <t t-set="last" t-value="sinfo['last_run']"/>
+                                        <t t-if="last">
+                                            <span class="oa-muted" t-esc="last['at']" t-options="{'widget': 'datetime', 'format': 'd MMM', 'tz_name': oa_tz_name}"/> ·
+                                            <a t-if="last['batch']" t-attf-href="/my/disbursements/#{last['batch'].id}"
+                                               t-attf-class="oa-badge oa-badge-#{last['tone']}" t-esc="last['label']"/>
+                                            <span t-else="" t-attf-class="oa-badge oa-badge-#{last['tone']}" t-esc="last['label']"/>
+                                        </t>
+                                        <span t-else="" class="oa-hint">Not run yet</span>
+                                    </td>
+                                    <td>
+                                        <t t-if="schedule.group_id">
+                                            Group · <a t-attf-href="/my/groups/#{schedule.group_id.id}" t-esc="schedule.group_id.name"/>
+                                            <span class="oa-cell-sub"><t t-esc="schedule._recipient_count()"/> number(s), as the group is on each run</span>
+                                        </t>
+                                        <t t-else="">
+                                            CSV · <t t-esc="schedule._recipient_count()"/> number(s)
+                                            <span class="oa-cell-sub">Fixed list from the uploaded file</span>
+                                        </t>
+                                    </td>
+                                    <td class="oa-num"><t t-esc="'{:,.2f}'.format(schedule._per_run_amount())"/> <t t-esc="organization.currency_id.name"/></td>
+                                    <td>
+                                        <span t-attf-class="oa-badge #{schedule.active and 'oa-badge-green' or 'oa-badge-gray'}"
+                                              t-esc="schedule.active and 'Active' or 'Paused'"/>
+                                    </td>
+                                    <td class="oa-num">
+                                        <div class="oa-row-actions">
+                                            <form t-if="can_edit" t-attf-action="/my/disbursements/schedules/#{schedule.id}/toggle" method="post"
+                                                  t-att-data-confirm="not schedule.active and sinfo['resume_note'] or None"
+                                                  t-att-data-confirm-title="not schedule.active and ('Resume %s?' % schedule.name) or None"
+                                                  t-att-data-confirm-ok="not schedule.active and 'Resume' or None">
+                                                <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                                                <button type="submit" class="oa-btn oa-btn-sm">
+                                                    <t t-if="schedule.active">Pause</t>
+                                                    <t t-else="">Resume</t>
+                                                </button>
+                                            </form>
+                                            <t t-call="oa_airtime.portal_schedule_menu"/>
+                                        </div>
+                                    </td>
+                                </tr>
+                                <tr t-if="not schedules">
+                                    <td colspan="8" class="oa-empty">No schedules yet. Create one above.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                </div>
+            </div>
+
+            <script>
+            (function(){
+                var form = document.getElementById('oa_single_form');
+                var saved = JSON.parse(form.getAttribute('data-saved') || '{}');
+                // Picking a saved number fills in its network and amount, unless an amount was typed.
+                form.querySelectorAll('.oa-msisdn').forEach(function(input){
+                    input.addEventListener('change', function(){
+                        var entry = saved[input.value.trim()];
+                        if (!entry) { return; }
+                        var row = input.closest('.oa-recipient');
+                        row.querySelector('select').value = entry.product_id;
+                        var amount = row.querySelector('.oa-single-amount');
+                        if (!amount.value) { amount.value = entry.amount; }
+                    });
+                });
+                var addBtn = document.getElementById('oa_add_recipient');
+                var rows = form.querySelectorAll('.oa-recipient');
+                function syncAdd(){
+                    addBtn.hidden = !form.querySelector('.oa-recipient[hidden]');
+                }
+                addBtn.addEventListener('click', function(){
+                    var next = form.querySelector('.oa-recipient[hidden]');
+                    if (next) { next.hidden = false; next.querySelector('input').focus(); }
+                    syncAdd();
+                });
+                rows.forEach(function(row){
+                    var rm = row.querySelector('.oa-remove');
+                    if (!rm) { return; }
+                    rm.addEventListener('click', function(){
+                        row.querySelectorAll('input').forEach(function(el){ el.value = ''; });
+                        row.hidden = true;
+                        syncAdd();
+                    });
+                });
+            })();
+            (function(){
+                var tabs = document.querySelectorAll('#oa_disb_tabs button');
+                var panels = document.querySelectorAll('.oa-tab-panel');
+                function show(btn){
+                    tabs.forEach(function(b){ b.classList.remove('active'); });
+                    btn.classList.add('active');
+                    panels.forEach(function(p){
+                        p.hidden = p.getAttribute('data-panel') !== btn.getAttribute('data-tab');
+                    });
+                }
+                tabs.forEach(function(btn){
+                    btn.addEventListener('click', function(){
+                        show(btn);
+                        history.replaceState(null, '', '#' + btn.getAttribute('data-tab'));
+                    });
+                });
+                var initial = location.hash.slice(1) || document.getElementById('oa_disb_tabs').getAttribute('data-initial');
+                var fromHash = document.querySelector('#oa_disb_tabs button[data-tab="' + initial + '"]');
+                if (fromHash) { show(fromHash); }
+            })();
+            (function(){
+                var dialog = document.getElementById('oa_batches_dialog');
+                function open(){
+                    if (dialog.showModal) { dialog.showModal(); } else { dialog.setAttribute('open', 'open'); }
+                    dialog.querySelector('.oa-dialog-close').focus();
+                }
+                document.querySelectorAll('.oa-open-batches').forEach(function(btn){
+                    btn.addEventListener('click', open);
+                });
+                dialog.addEventListener('click', function(ev){
+                    // Clicking the dimmed backdrop or the × closes it; clicking a row opens that batch.
+                    if (ev.target === dialog || ev.target.closest('[data-close]')) { dialog.close(); return; }
+                    var row = ev.target.closest('tr[data-href]');
+                    if (row &amp;&amp; !ev.target.closest('a')) { window.location = row.getAttribute('data-href'); }
+                });
+                if (location.hash === '#batches') { open(); }
+            })();
+            (function(){
+                var form = document.getElementById('oa_bulk_form');
+                var cfg = JSON.parse(form.getAttribute('data-preview') || '{}');
+                var input = document.getElementById('oa_bulk_csv');
+                var drop = form.querySelector('.oa-drop');
+                var body = document.getElementById('oa_preview_body');
+                var count = document.getElementById('oa_preview_count');
+                var submit = document.getElementById('oa_bulk_submit');
+                var phoneIcon = document.querySelector('.oa-preview .oa-card-title svg').outerHTML;
+                function esc(v){ return String(v).replace(/[&amp;&lt;&gt;"']/g, function(c){ return '&amp;#' + c.charCodeAt(0) + ';'; }); }
+                function money(v){ return Number(v).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2}); }
+                function parseCsv(text){
+                    var rows = [], row = [], cell = '', quoted = false;
+                    for (var i = 0; i &lt; text.length; i++) {
+                        var c = text[i];
+                        if (quoted) {
+                            if (c === '"' &amp;&amp; text[i + 1] === '"') { cell += '"'; i++; }
+                            else if (c === '"') { quoted = false; }
+                            else { cell += c; }
+                        } else if (c === '"') { quoted = true; }
+                        else if (c === ',') { row.push(cell); cell = ''; }
+                        else if (c === '\n' || c === '\r') {
+                            if (c === '\r' &amp;&amp; text[i + 1] === '\n') { i++; }
+                            row.push(cell); rows.push(row); row = []; cell = '';
+                        } else { cell += c; }
+                    }
+                    if (cell || row.length) { row.push(cell); rows.push(row); }
+                    return rows.filter(function(r){ return r.some(function(v){ return v.trim(); }); });
+                }
+                // The same rules as the server (oa_msisdn.py): every number becomes 2547XXXXXXXX.
+                function normalize(value){
+                    var d = String(value || '').replace(/[\s\-().]/g, '');
+                    if (d.charAt(0) === '+') { d = d.slice(1); }
+                    else if (d.indexOf('00') === 0) { d = d.slice(2); }
+                    else if (d.charAt(0) === '0' &amp;&amp; d.length === 10) { d = '254' + d.slice(1); }
+                    else if (d.length === 9 &amp;&amp; /^[71]/.test(d)) { d = '254' + d; }
+                    return d;
+                }
+                function validNumber(n){
+                    if (!/^\d+$/.test(n) || n.charAt(0) === '0') { return false; }
+                    return n.indexOf('254') === 0 ? n.length === 12 : n.length &gt;= 9 &amp;&amp; n.length &lt;= 15;
+                }
+                function networkOf(msisdn){
+                    var n = msisdn, best = null;
+                    (cfg.prefixes || []).forEach(function(p){
+                        if (n.indexOf(p[0]) === 0 &amp;&amp; (!best || p[0].length &gt; best[0].length)) { best = p; }
+                    });
+                    return best &amp;&amp; best[1];
+                }
+                function render(text){
+                    var rows = parseCsv(text.replace(/^﻿/, ''));
+                    var head = (rows.shift() || []).map(function(h){ return h.trim().toLowerCase(); });
+                    var col = {msisdn: head.indexOf('msisdn'), code: head.indexOf('product_code'), amount: head.indexOf('amount')};
+                    var missing = Object.keys(col).filter(function(k){ return col[k] &lt; 0; })
+                        .map(function(k){ return {msisdn: 'msisdn', code: 'product_code', amount: 'amount'}[k]; });
+                    if (missing.length) {
+                        count.textContent = '';
+                        body.innerHTML = '&lt;div class="oa-alert oa-alert-error"&gt;The file is missing the column(s): ' + esc(missing.join(', ')) + '.&lt;/div&gt;';
+                        submit.disabled = true;
+                        return;
+                    }
+                    var seen = {}, total = 0, bad = 0, dupes = 0, reformatted = 0, nets = {}, items = [];
+                    rows.forEach(function(r, i){
+                        var typed = (r[col.msisdn] || '').trim();
+                        var msisdn = normalize(typed);
+                        var was = typed &amp;&amp; typed !== msisdn ? typed : '';
+                        var code = (r[col.code] || '').trim();
+                        var amount = parseFloat(r[col.amount]);
+                        var product = cfg.products[code], why = '', warn = '';
+                        if (!validNumber(msisdn)) { why = 'Not a valid phone number. Use 07XXXXXXXX, 2547XXXXXXXX or +2547XXXXXXXX'; }
+                        else if (seen[msisdn]) { why = 'Same number as row ' + seen[msisdn]; dupes++; }
+                        else if (!product) { why = (code || 'Blank') + ' isn’t one of your product codes'; }
+                        else if (!(amount &gt; 0)) { why = 'The amount must be more than 0'; }
+                        else if (product.min &amp;&amp; amount &lt; product.min) { why = product.name + ' needs at least ' + product.min; }
+                        else if (product.max &amp;&amp; amount &gt; product.max) { why = product.name + ' allows at most ' + product.max; }
+                        else {
+                            var detected = networkOf(msisdn);
+                            if (detected &amp;&amp; product.operator &amp;&amp; detected !== product.operator) {
+                                warn = 'Looks like a ' + detected + ' number';
+                            }
+                        }
+                        if (msisdn &amp;&amp; !seen[msisdn]) { seen[msisdn] = i + 2; }
+                        if (why) { bad++; } else {
+                            total += amount;
+                            var net = product.operator || product.name;
+                            nets[net] = (nets[net] || 0) + 1;
+                        }
+                        if (was &amp;&amp; !why) { reformatted++; }
+                        items.push({row: i + 2, msisdn: validNumber(msisdn) ? msisdn : (typed || '(blank)'),
+                                    was: validNumber(msisdn) ? was : '', product: product, amount: amount, why: why, warn: warn});
+                    });
+                    var good = items.length - bad;
+                    count.textContent = items.length + (items.length === 1 ? ' row' : ' rows');
+                    var html = '&lt;div class="oa-preview-sum"&gt;'
+                        + '&lt;div&gt;&lt;span class="oa-muted"&gt;Numbers&lt;/span&gt;&lt;b&gt;' + good + '&lt;/b&gt;&lt;/div&gt;'
+                        + '&lt;div&gt;&lt;span class="oa-muted"&gt;Total&lt;/span&gt;&lt;b&gt;' + money(total) + ' ' + esc(cfg.currency) + '&lt;/b&gt;&lt;/div&gt;&lt;/div&gt;';
+                    if (!items.length) {
+                        html += '&lt;div class="oa-alert oa-alert-error"&gt;The file has no recipients.&lt;/div&gt;';
+                    } else if (bad) {
+                        html += '&lt;div class="oa-alert oa-alert-error"&gt;' + bad + (bad === 1 ? ' row needs' : ' rows need')
+                            + ' fixing before you can send'
+                            + (dupes ? ', including ' + dupes + (dupes === 1 ? ' number' : ' numbers') + ' that appear more than once' : '')
+                            + '. Nothing is sent until the whole file is right.&lt;/div&gt;';
+                    } else if (total &gt; cfg.available) {
+                        html += '&lt;div class="oa-alert oa-alert-warn"&gt;This needs ' + money(total) + ' ' + esc(cfg.currency)
+                            + ' but your wallet has ' + money(cfg.available) + '. &lt;a href="/my/wallet"&gt;Top up&lt;/a&gt; first.&lt;/div&gt;';
+                    }
+                    if (reformatted) {
+                        html += '&lt;div class="oa-hint" style="margin:0 0 10px;"&gt;' + reformatted
+                            + (reformatted === 1 ? ' number was' : ' numbers were') + ' written another way (like 07… or +254…)'
+                            + ' and will be sent as 2547…, shown below.&lt;/div&gt;';
+                    }
+                    html += '&lt;div class="oa-preview-nets"&gt;' + Object.keys(nets).map(function(n){
+                        return '&lt;span class="oa-badge oa-badge-purple"&gt;' + esc(n) + ' · ' + nets[n] + '&lt;/span&gt;';
+                    }).join('') + '&lt;/div&gt;';
+                    var shown = items.slice().sort(function(a, b){ return (b.why ? 1 : 0) - (a.why ? 1 : 0); }).slice(0, 300);
+                    html += '&lt;ul class="oa-preview-list"&gt;' + shown.map(function(it){
+                        return '&lt;li class="' + (it.why ? 'oa-bad' : '') + '"&gt;&lt;span class="oa-ph"&gt;' + phoneIcon + '&lt;/span&gt;'
+                            + '&lt;div class="oa-grow"&gt;&lt;div&gt;&lt;strong&gt;' + esc(it.msisdn) + '&lt;/strong&gt;'
+                            + (it.was ? '&lt;span class="oa-was"&gt;from ' + esc(it.was) + '&lt;/span&gt;' : '') + '&lt;/div&gt;'
+                            + '&lt;div class="' + (it.why ? 'oa-why' : it.warn ? 'oa-warn' : 'oa-muted') + '"&gt;Row ' + it.row + ' · '
+                            + esc(it.why || it.warn || (it.product.operator || it.product.name)) + '&lt;/div&gt;&lt;/div&gt;'
+                            + (it.why ? '' : '&lt;span class="oa-amt"&gt;' + money(it.amount) + '&lt;/span&gt;') + '&lt;/li&gt;';
+                    }).join('') + '&lt;/ul&gt;';
+                    if (items.length &gt; shown.length) {
+                        html += '&lt;div class="oa-hint"&gt;Showing ' + shown.length + ' of ' + items.length + ' rows.&lt;/div&gt;';
+                    }
+                    body.innerHTML = html;
+                    submit.disabled = !!bad || !items.length;
+                }
+                function load(file){
+                    if (!file) { return; }
+                    document.getElementById('oa_bulk_filename').textContent = file.name;
+                    var reader = new FileReader();
+                    reader.onload = function(){ render(reader.result); };
+                    reader.readAsText(file);
+                }
+                input.addEventListener('change', function(){ load(input.files[0]); });
+                ['dragenter', 'dragover'].forEach(function(ev){
+                    drop.addEventListener(ev, function(e){ e.preventDefault(); drop.classList.add('oa-drag'); });
+                });
+                ['dragleave', 'drop'].forEach(function(ev){
+                    drop.addEventListener(ev, function(){ drop.classList.remove('oa-drag'); });
+                });
+                drop.addEventListener('drop', function(e){
+                    e.preventDefault();
+                    if (e.dataTransfer.files.length) { input.files = e.dataTransfer.files; load(input.files[0]); }
+                });
+                if (input.files.length) { load(input.files[0]); }
+
+                // Send now / Send later: the date and time only matter, and are only required, for later.
+                var whenAt = document.getElementById('oa_bulk_when_at');
+                var sendAt = document.getElementById('oa_bulk_send_at');
+                var dryRun = document.getElementById('bulk_dry_run');
+                var later = form.querySelector('input[name="send_when"][value="later"]');
+                function pad(n){ return (n &lt; 10 ? '0' : '') + n; }
+                function localValue(d){
+                    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+                }
+                function syncWhen(){
+                    later.disabled = dryRun.checked;
+                    if (dryRun.checked) { form.querySelector('input[name="send_when"][value="now"]').checked = true; }
+                    var isLater = later.checked;
+                    whenAt.hidden = !isLater;
+                    sendAt.required = isLater;
+                    sendAt.min = localValue(new Date(Date.now() + 2 * 60000));
+                    if (isLater &amp;&amp; !sendAt.value) {
+                        var next = new Date(Date.now() + 90 * 60000);
+                        next.setMinutes(0);
+                        sendAt.value = localValue(next);
+                    }
+                    submit.textContent = isLater ? 'Upload &amp; Schedule' : 'Upload &amp; Send';
+                }
+                form.querySelectorAll('input[name="send_when"]').forEach(function(r){ r.addEventListener('change', syncWhen); });
+                dryRun.addEventListener('change', syncWhen);
+                syncWhen();
+            })();
+            </script>
+        </t>
+    </template>
+
+    <template id="portal_schedule_menu" name="Airtime: Schedule Actions Menu">
+        <details class="oa-menu">
+            <summary aria-label="More actions" title="More actions">
+                <t t-call="oa_airtime.portal_icon"><t t-set="icon" t-value="'more'"/></t>
+            </summary>
+            <div class="oa-menu-list" role="menu">
+                <a t-if="can_edit" class="oa-menu-item" role="menuitem" t-attf-href="/my/disbursements/schedules/#{schedule.id}#edit">
+                    <t t-call="oa_airtime.portal_icon"><t t-set="icon" t-value="'edit'"/></t>Edit
+                </a>
+                <form t-if="can_edit" t-attf-action="/my/disbursements/schedules/#{schedule.id}/run" method="post"
+                      t-att-data-confirm="'Send %s %s to %s number(s) now? This is an extra run: the next scheduled run stays as it is.' % ('{:,.2f}'.format(schedule._per_run_amount()), organization.currency_id.name, schedule._recipient_count())"
+                      t-att-data-confirm-title="'Run %s now?' % schedule.name" data-confirm-ok="Send now">
+                    <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                    <input type="hidden" name="schedule_nonce" t-att-value="schedule_nonce"/>
+                    <button type="submit" class="oa-menu-item" role="menuitem">
+                        <t t-call="oa_airtime.portal_icon"><t t-set="icon" t-value="'play'"/></t>Run now
+                    </button>
+                </form>
+                <form t-if="can_edit" t-attf-action="/my/disbursements/schedules/#{schedule.id}/duplicate" method="post">
+                    <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                    <button type="submit" class="oa-menu-item" role="menuitem">
+                        <t t-call="oa_airtime.portal_icon"><t t-set="icon" t-value="'copy'"/></t>Duplicate
+                    </button>
+                </form>
+                <a class="oa-menu-item" role="menuitem" t-attf-href="/my/disbursements/schedules/#{schedule.id}#history">
+                    <t t-call="oa_airtime.portal_icon"><t t-set="icon" t-value="'clock'"/></t>View history
+                </a>
+                <t t-if="can_edit">
+                    <div class="oa-menu-sep"/>
+                    <form t-attf-action="/my/disbursements/schedules/#{schedule.id}/delete" method="post"
+                          data-confirm="It stops sending for good and can't be undone. Airtime it already sent stays in your batches and reports."
+                          t-att-data-confirm-title="'Delete %s?' % schedule.name" data-confirm-ok="Delete" data-confirm-danger="1">
+                        <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                        <button type="submit" class="oa-menu-item oa-danger" role="menuitem">
+                            <t t-call="oa_airtime.portal_icon"><t t-set="icon" t-value="'trash'"/></t>Delete
+                        </button>
+                    </form>
+                </t>
+            </div>
+        </details>
+    </template>
+
+    <template id="portal_confirm_dialog" name="Airtime: Confirm Dialog">
+        <dialog class="oa-dialog oa-dialog-sm" id="oa_confirm_dialog" aria-labelledby="oa_confirm_title">
+            <div class="oa-dialog-head">
+                <h2 id="oa_confirm_title" class="oa-grow">Are you sure?</h2>
+                <button type="button" class="oa-dialog-close" aria-label="Close" data-close="1">×</button>
+            </div>
+            <p class="oa-dialog-msg" id="oa_confirm_msg"/>
+            <div class="oa-dialog-actions">
+                <button type="button" class="oa-btn" data-close="1">Cancel</button>
+                <button type="button" class="oa-btn oa-btn-primary" id="oa_confirm_ok">OK</button>
+            </div>
+        </dialog>
+        <script>
+        (function(){
+            // A form with data-confirm asks first. Without this script it just submits.
+            var dialog = document.getElementById('oa_confirm_dialog');
+            var ok = document.getElementById('oa_confirm_ok');
+            var pending = null;
+            document.addEventListener('submit', function(ev){
+                var form = ev.target;
+                if (!form.hasAttribute('data-confirm') || !dialog.showModal) { return; }
+                ev.preventDefault();
+                pending = form;
+                document.getElementById('oa_confirm_title').textContent = form.getAttribute('data-confirm-title') || 'Are you sure?';
+                document.getElementById('oa_confirm_msg').textContent = form.getAttribute('data-confirm');
+                ok.textContent = form.getAttribute('data-confirm-ok') || 'OK';
+                ok.className = 'oa-btn ' + (form.hasAttribute('data-confirm-danger') ? 'oa-btn-danger' : 'oa-btn-primary');
+                document.querySelectorAll('details.oa-menu[open]').forEach(function(m){ m.open = false; });
+                dialog.showModal();
+                ok.focus();
+            });
+            ok.addEventListener('click', function(){
+                if (pending) { ok.disabled = true; pending.submit(); }
+            });
+            dialog.addEventListener('click', function(ev){
+                if (ev.target === dialog || ev.target.closest('[data-close]')) { dialog.close(); }
+            });
+            dialog.addEventListener('close', function(){ pending = null; ok.disabled = false; });
+
+            // Row menus open as a floating list, so the table's scroll box doesn't clip them.
+            // Listened for on the document (toggle doesn't bubble, so in the capture phase): this script can
+            // run before the table it serves is on the page.
+            document.addEventListener('toggle', function(ev){
+                var menu = ev.target;
+                if (!menu.matches || !menu.matches('details.oa-menu') || !menu.open) { return; }
+                document.querySelectorAll('details.oa-menu[open]').forEach(function(m){ if (m !== menu) { m.open = false; } });
+                var list = menu.querySelector('.oa-menu-list');
+                var box = menu.querySelector('summary').getBoundingClientRect();
+                var width = list.offsetWidth, height = list.offsetHeight;
+                list.style.left = Math.max(8, Math.min(box.right - width, window.innerWidth - width - 8)) + 'px';
+                var below = box.bottom + 6;
+                list.style.top = (below + height > window.innerHeight - 8 ? Math.max(8, box.top - height - 6) : below) + 'px';
+            }, true);
+            function closeMenus(ev){
+                document.querySelectorAll('details.oa-menu[open]').forEach(function(m){
+                    if (!ev || !m.contains(ev.target)) { m.open = false; }
+                });
+            }
+            document.addEventListener('click', closeMenus);
+            document.addEventListener('keydown', function(ev){ if (ev.key === 'Escape') { closeMenus(); } });
+            window.addEventListener('scroll', function(){ closeMenus(); }, true);
+        })();
+        </script>
+    </template>
+
+    <template id="portal_schedule_page" name="Airtime: Schedule">
+        <t t-call="portal.portal_layout">
+            <t t-set="no_breadcrumbs" t-value="True"/>
+            <div class="container oa-portal-wrap">
+                <div class="oa-hero">
+                    <div class="oa-hero-top">
+                        <div class="oa-hero-mark" t-esc="(schedule.name or '?')[:1].upper()"/>
+                        <div>
+                            <div class="oa-page-title" t-esc="schedule.name"/>
+                            <div class="oa-subtitle">
+                                Schedule · <t t-esc="schedule._frequency_label()"/> ·
+                                <t t-esc="'{:,.2f}'.format(schedule._per_run_amount())"/> <t t-esc="organization.currency_id.name"/> per run ·
+                                <t t-if="schedule.deleted_at">Deleted</t>
+                                <t t-elif="schedule._is_due()">Due, sending shortly</t>
+                                <t t-elif="schedule.active">Next run <t t-esc="schedule.next_run_at" t-options="{'widget': 'datetime', 'tz_name': oa_tz_name}"/></t>
+                                <t t-else="">Paused<t t-if="info['paused_on']"> <t t-esc="info['paused_on']"/></t></t>
+                            </div>
+                        </div>
+                    </div>
+                    <t t-call="oa_airtime.portal_nav"/>
+                </div>
+
+                <p><a href="/my/disbursements#schedules">← All schedules</a></p>
+                <div t-if="error" class="oa-alert oa-alert-error" t-esc="error"/>
+                <div t-if="request.params.get('oa_info') == 'schedule_saved'" class="oa-alert oa-alert-info">Schedule saved.</div>
+                <div t-if="request.params.get('oa_info') == 'schedule_duplicated'" class="oa-alert oa-alert-info">
+                    This is a paused copy. Check it, change what you need, then resume it from your schedules.
+                </div>
+                <div t-if="schedule.deleted_at" class="oa-alert oa-alert-error">This schedule was deleted. Its past runs are below.</div>
+
+                <div class="oa-card" id="edit" t-if="can_edit">
+                    <div class="oa-card-header">
+                        <span class="oa-card-title">
+                            <t t-call="oa_airtime.portal_icon"><t t-set="icon" t-value="'edit'"/></t>Edit schedule
+                        </span>
+                        <span class="oa-hint">Changes apply from the next run.</span>
+                    </div>
+                    <div class="oa-card-body">
+                        <form t-attf-action="/my/disbursements/schedules/#{schedule.id}/edit" method="post" enctype="multipart/form-data">
+                            <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                            <div class="oa-form-row">
+                                <div class="oa-field">
+                                    <label class="oa-form-label" for="oa_sched_name">Name</label>
+                                    <input type="text" name="name" id="oa_sched_name" class="oa-input" required="required" t-att-value="schedule.name"/>
+                                </div>
+                                <div class="oa-field">
+                                    <label class="oa-form-label" for="oa_sched_rec">Repeats</label>
+                                    <select name="recurrence" id="oa_sched_rec" class="oa-select">
+                                        <option value="daily" t-att-selected="schedule.recurrence == 'daily' or None">Daily</option>
+                                        <option value="weekly" t-att-selected="schedule.recurrence == 'weekly' or None">Weekly</option>
+                                        <option value="monthly" t-att-selected="schedule.recurrence == 'monthly' or None">Monthly</option>
+                                    </select>
+                                </div>
+                                <div class="oa-field">
+                                    <label class="oa-form-label" for="oa_sched_every">Every</label>
+                                    <input type="number" name="interval_number" id="oa_sched_every" class="oa-input" min="1" t-att-value="schedule.interval_number"/>
+                                </div>
+                                <div class="oa-field">
+                                    <label class="oa-form-label" for="oa_sched_next">Next run</label>
+                                    <input type="datetime-local" name="next_run_at" id="oa_sched_next" class="oa-input" required="required" t-att-value="next_run_local"/>
+                                </div>
+                            </div>
+                            <div class="oa-form-row">
+                                <div class="oa-field">
+                                    <label class="oa-form-label" for="oa_schedule_group">Send to</label>
+                                    <select name="group_id" id="oa_schedule_group" class="oa-select"
+                                            t-att-data-has-csv="schedule.template_line_ids and '1' or ''"
+                                            onchange="var csv=document.getElementById('oa_schedule_csv');csv.closest('.oa-field').hidden=!!this.value;csv.required=!this.value &amp;&amp; !this.getAttribute('data-has-csv');">
+                                        <option t-foreach="groups" t-as="group" t-att-value="group.id" t-att-selected="group == schedule.group_id or None">
+                                            <t t-esc="group.name"/> (<t t-esc="group.recipient_count"/> numbers)
+                                        </option>
+                                        <option value="" t-att-selected="not schedule.group_id or None">An uploaded CSV file</option>
+                                    </select>
+                                    <div class="oa-hint">A group is sent as it is on each run. A CSV is a fixed list.</div>
+                                </div>
+                                <div class="oa-field" t-att-hidden="schedule.group_id and 'hidden' or None">
+                                    <label class="oa-form-label" for="oa_schedule_csv">Recipients CSV</label>
+                                    <input type="file" name="csv_file" id="oa_schedule_csv" class="oa-input" accept=".csv"
+                                           t-att-required="not schedule.group_id and not schedule.template_line_ids and 'required' or None"/>
+                                    <div class="oa-hint" t-if="schedule.template_line_ids">
+                                        Leave empty to keep the current <t t-esc="len(schedule.template_line_ids)"/> number(s).
+                                        Columns: msisdn, product_code, amount. <a href="/my/disbursements/template.csv">Sample</a>
+                                    </div>
+                                </div>
+                                <div class="oa-field" style="flex:0 0 auto;">
+                                    <button type="submit" class="oa-btn oa-btn-primary">Save changes</button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="oa-card" id="history">
+                    <div class="oa-card-header">
+                        <span class="oa-card-title">
+                            <t t-call="oa_airtime.portal_icon"><t t-set="icon" t-value="'clock'"/></t>Run history
+                        </span>
+                        <span class="oa-hint">Every run, newest first, including skipped ones.</span>
+                    </div>
+                    <div class="oa-card-body oa-scroll" style="padding:0;">
+                        <table class="oa-table">
+                            <thead>
+                                <tr><th>When</th><th>Outcome</th><th class="oa-num">Amount</th><th/></tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="runs" t-as="run">
+                                    <td>
+                                        <t t-esc="run['at']" t-options="{'widget': 'datetime', 'tz_name': oa_tz_name}"/>
+                                        <span t-if="run['manual']" class="oa-cell-sub">Run now</span>
+                                    </td>
+                                    <td><span t-attf-class="oa-badge oa-badge-#{run['tone']}" t-esc="run['label']"/></td>
+                                    <td class="oa-num">
+                                        <t t-if="run['batch']"><t t-esc="'{:,.2f}'.format(run['batch'].total_amount)"/> <t t-esc="run['batch'].currency_id.name"/></t>
+                                        <span t-else="" class="oa-hint">Nothing sent</span>
+                                    </td>
+                                    <td class="oa-num">
+                                        <a t-if="run['batch']" t-attf-href="/my/disbursements/#{run['batch'].id}" class="oa-btn oa-btn-sm">View</a>
+                                    </td>
+                                </tr>
+                                <tr t-if="not runs">
+                                    <td colspan="4" class="oa-empty">No runs yet.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </t>
+    </template>
+
+    <template id="portal_group_page" name="Airtime: Recipient Group">
+        <t t-call="portal.portal_layout">
+            <t t-set="no_breadcrumbs" t-value="True"/>
+            <div class="container oa-portal-wrap">
+                <div class="oa-hero">
+                    <div class="oa-hero-top">
+                        <div class="oa-hero-mark" t-esc="(group.name or '?')[:1].upper()"/>
+                        <div>
+                            <div class="oa-page-title" t-esc="group.name"/>
+                            <div class="oa-subtitle">
+                                Saved group · <t t-esc="group.recipient_count"/> number(s) ·
+                                <t t-esc="'{:,.2f}'.format(group.total_amount)"/> <t t-esc="group.currency_id.name"/> per send
+                            </div>
+                        </div>
+                    </div>
+                    <t t-call="oa_airtime.portal_nav"/>
+                </div>
+
+                <div t-if="error" class="oa-alert oa-alert-error" t-esc="error"/>
+                <t t-set="info_text" t-value="{
+                    'created': 'Group created.',
+                    'saved': 'Saved.',
+                    'added': 'Number added.',
+                    'removed': 'Number removed.',
+                    'replaced': 'Recipients replaced from your file.',
+                }.get(info)"/>
+                <div t-if="info_text" class="oa-alert oa-alert-info" t-esc="info_text"/>
+                <div t-if="not group.active" class="oa-alert oa-alert-error">This group was deleted.</div>
+
+                <div class="oa-card" id="send" t-if="can_edit and group.active and group.line_ids">
+                    <div class="oa-card-header">Send to this group</div>
+                    <div class="oa-card-body">
+                        <form t-attf-action="/my/groups/#{group.id}/send" method="post">
+                            <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                            <input type="hidden" name="group_nonce" t-att-value="group_nonce"/>
+                            <div class="oa-download-row">
+                                <div class="oa-field" style="flex:0 1 300px;">
+                                    <label class="oa-form-label" for="oa_amount_override">Same amount for everyone (optional)</label>
+                                    <input type="number" step="0.01" min="0" name="amount_override" id="oa_amount_override"
+                                           class="oa-input" placeholder="Use each person's amount"/>
+                                </div>
+                            </div>
+                            <t t-if="wallet.currency_id.compare_amounts(group.total_amount, wallet.available_balance) &gt; 0">
+                                <div class="oa-alert oa-alert-error" style="margin:14px 0 0;">
+                                    This group needs <t t-esc="'{:,.2f}'.format(group.total_amount)"/> but your wallet has
+                                    <t t-esc="'{:,.2f}'.format(wallet.available_balance)"/> available.
+                                    <a href="/my/wallet">Request a top-up</a> first or some numbers will fail.
+                                </div>
+                            </t>
+                            <div class="oa-form-footer">
+                                <label class="oa-check" style="margin:0;">
+                                    <input type="checkbox" name="dry_run" value="1"/>
+                                    Preview only — don't actually send
+                                </label>
+                                <button type="submit" class="oa-btn oa-btn-primary"
+                                        t-attf-onclick="return confirm('Send airtime to all #{group.recipient_count} numbers in this group?');">
+                                    Send to <t t-esc="group.recipient_count"/> numbers
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+                <div t-if="schedules" class="oa-hint" style="margin:-8px 0 16px;">
+                    <t t-esc="'Also sent automatically by: %s. Changes here apply to the next run.' % ', '.join(schedules.mapped('name'))"/>
+                </div>
+
+                <div class="oa-card" id="recipients">
+                    <div class="oa-card-header">
+                        Recipients
+                        <a t-attf-href="/my/groups/#{group.id}/recipients.csv" class="oa-btn oa-btn-sm">Download CSV</a>
+                    </div>
+                    <div class="oa-card-body oa-scroll" style="padding:0;">
+                        <table class="oa-table">
+                            <thead>
+                                <tr><th>Name</th><th>Phone number</th><th>Network</th><th style="text-align:right;">Amount</th><th t-if="can_edit"/></tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="group.line_ids" t-as="line">
+                                    <td><t t-if="line.name" t-esc="line.name"/><span t-else="" class="oa-hint">—</span></td>
+                                    <td t-esc="line.msisdn"/>
+                                    <td t-esc="line.product_id.name"/>
+                                    <td style="text-align:right;" t-esc="'{:,.2f}'.format(line.amount)"/>
+                                    <td t-if="can_edit" style="text-align:right;width:1%;">
+                                        <form t-attf-action="/my/groups/#{group.id}/lines/#{line.id}/remove" method="post" style="margin:0;">
+                                            <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                                            <button type="submit" class="oa-remove" title="Remove" aria-label="Remove this number">×</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                                <tr t-if="not group.line_ids">
+                                    <td colspan="5" class="oa-empty">No numbers yet. Add some below or upload a file.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="oa-card-body" t-if="can_edit and group.active" style="border-top:1px solid #ece9f2;">
+                        <form t-attf-action="/my/groups/#{group.id}/add" method="post">
+                            <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                            <div class="oa-recipient">
+                                <div class="oa-field-phone">
+                                    <label class="oa-form-label" for="oa_add_msisdn">Phone number</label>
+                                    <input type="text" name="msisdn" id="oa_add_msisdn" class="oa-input"
+                                           placeholder="2547..." inputmode="tel" required="required"/>
+                                </div>
+                                <div>
+                                    <label class="oa-form-label" for="oa_add_product">Network</label>
+                                    <select name="product_id" id="oa_add_product" class="oa-select">
+                                        <option t-foreach="products" t-as="product" t-att-value="product.id" t-esc="product.name"/>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="oa-form-label" for="oa_add_amount">Amount</label>
+                                    <input type="number" step="0.01" min="0" name="amount" id="oa_add_amount"
+                                           class="oa-input" required="required"/>
+                                </div>
+                                <div/>
+                            </div>
+                            <div class="oa-download-row">
+                                <div class="oa-field" style="flex:1 1 240px;">
+                                    <label class="oa-form-label" for="oa_add_name">Name (optional)</label>
+                                    <input type="text" name="name" id="oa_add_name" class="oa-input" maxlength="80"
+                                           placeholder="e.g. Jane, Nakuru route"/>
+                                </div>
+                                <button type="submit" class="oa-btn oa-btn-primary">Add number</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="oa-grid-2" t-if="can_edit and group.active">
+                    <div class="oa-card">
+                        <div class="oa-card-header">Change everyone's amount</div>
+                        <div class="oa-card-body">
+                            <form t-attf-action="/my/groups/#{group.id}/amount" method="post" class="oa-download-row">
+                                <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                                <div class="oa-field">
+                                    <label class="oa-form-label" for="oa_set_amount">New amount</label>
+                                    <input type="number" step="0.01" min="0" name="amount" id="oa_set_amount"
+                                           class="oa-input" required="required"/>
+                                </div>
+                                <button type="submit" class="oa-btn">Apply to all</button>
+                            </form>
+                        </div>
+                    </div>
+                    <div class="oa-card">
+                        <div class="oa-card-header">Replace from a file</div>
+                        <div class="oa-card-body">
+                            <form t-attf-action="/my/groups/#{group.id}/csv" method="post" enctype="multipart/form-data"
+                                  class="oa-download-row">
+                                <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                                <div class="oa-field" style="flex:1 1 200px;">
+                                    <label class="oa-form-label" for="oa_replace_csv">CSV file</label>
+                                    <input type="file" name="csv_file" id="oa_replace_csv" class="oa-input" accept=".csv"
+                                           required="required"/>
+                                </div>
+                                <button type="submit" class="oa-btn"
+                                        onclick="return confirm('Replace every number in this group with the file?');">Replace</button>
+                            </form>
+                            <div class="oa-hint">
+                                Columns: name (optional), msisdn, product_code, amount.
+                                Tip: download the current list, edit it, upload it back.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="oa-card" t-if="can_edit and group.active">
+                    <div class="oa-card-body oa-download-row" style="justify-content:space-between;align-items:flex-end;">
+                        <form t-attf-action="/my/groups/#{group.id}/rename" method="post" class="oa-download-row">
+                            <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                            <div class="oa-field" style="flex:1 1 220px;">
+                                <label class="oa-form-label" for="oa_rename">Group name</label>
+                                <input type="text" name="name" id="oa_rename" class="oa-input" maxlength="80"
+                                       t-att-value="group.name" required="required"/>
+                            </div>
+                            <button type="submit" class="oa-btn">Rename</button>
+                        </form>
+                        <form t-attf-action="/my/groups/#{group.id}/delete" method="post">
+                            <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                            <button type="submit" class="oa-btn" style="color:#b3311c;"
+                                    onclick="return confirm('Delete this group? Past sends are kept.');">Delete group</button>
+                        </form>
+                    </div>
+                </div>
+
+                <a href="/my/disbursements#groups" class="oa-btn">&#8592; All groups</a>
+            </div>
+        </t>
+    </template>
+
+    <template id="portal_disbursement_batch_page" name="Airtime: Batch Detail">
+        <t t-call="portal.portal_layout">
+            <t t-set="no_breadcrumbs" t-value="True"/>
+            <div class="container oa-portal-wrap">
+                <div class="oa-hero">
+                    <div class="oa-hero-top">
+                        <div class="oa-hero-mark" t-esc="(batch.name or '?')[:1].upper()"/>
+                        <div>
+                            <div class="oa-page-title" t-esc="batch.name"/>
+                            <div class="oa-subtitle">
+                                Requested by <t t-esc="batch.requested_by_id.name"/>
+                                <t t-if="batch.approved_by_id"> · approved by <t t-esc="batch.approved_by_id.name"/></t>
+                                <t t-if="batch.rejected_by_id"> · rejected by <t t-esc="batch.rejected_by_id.name"/></t>
+                            </div>
+                        </div>
+                    </div>
+                    <t t-call="oa_airtime.portal_nav"/>
+                </div>
+
+                <t t-if="request.params.get('oa_info') == 'approved'">
+                    <div class="oa-alert oa-alert-info">Approved — the airtime is being sent.</div>
+                </t>
+                <t t-if="request.params.get('oa_info') == 'send_later' and batch._is_waiting_to_send()">
+                    <div class="oa-alert oa-alert-info">Scheduled. It sends by itself at the time below.</div>
+                </t>
+                <t t-if="request.params.get('oa_info') == 'cancelled'">
+                    <div class="oa-alert oa-alert-info">Cancelled. Nothing was sent and nothing was charged.</div>
+                </t>
+                <t t-if="request.params.get('oa_error') == 'cannot_cancel'">
+                    <div class="oa-alert oa-alert-error">It's too late to cancel: this send has already started.</div>
+                </t>
+                <div t-if="batch._is_waiting_to_send()" class="oa-card">
+                    <div class="oa-card-body oa-download-row" style="justify-content:space-between;align-items:center;">
+                        <div>
+                            <strong>Sends <t t-esc="batch.send_at" t-options="{'widget': 'datetime', 'tz_name': oa_tz_name, 'format': 'EEE d MMM y, HH:mm'}"/></strong>
+                            <div class="oa-hint" style="margin:2px 0 0;">
+                                <t t-esc="batch.total_lines"/> number(s) ·
+                                <t t-esc="'{:,.2f}'.format(batch.total_amount)"/> <t t-esc="batch.currency_id.name"/>.
+                                The wallet is checked again when it sends; if it can't cover it then, nothing is sent.
+                            </div>
+                        </div>
+                        <form t-if="can_cancel" t-attf-action="/my/disbursements/#{batch.id}/cancel" method="post"
+                              data-confirm="Nothing will be sent and nothing is charged. To send it later, upload the file again."
+                              data-confirm-title="Cancel this scheduled send?" data-confirm-ok="Cancel send" data-confirm-danger="1">
+                            <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                            <button type="submit" class="oa-btn">Cancel send</button>
+                        </form>
+                    </div>
+                </div>
+                <t t-if="request.params.get('oa_info') == 'retried'">
+                    <div class="oa-alert oa-alert-info">
+                        This resends the failed numbers from <t t-esc="batch.retry_of_id.name"/>.
+                    </div>
+                </t>
+                <t t-call="oa_airtime.portal_funds_alert"/>
+                <t t-if="request.params.get('oa_error') == 'cannot_retry'">
+                    <div class="oa-alert oa-alert-error">That send has nothing left to retry.</div>
+                </t>
+                <t t-if="request.params.get('oa_error') == 'group_name'">
+                    <div class="oa-alert oa-alert-error">Enter a group name you haven't used yet.</div>
+                </t>
+                <div t-if="batch.recipient_group_id" class="oa-hint" style="margin:0 0 12px;">
+                    Sent to the group
+                    <a t-attf-href="/my/groups/#{batch.recipient_group_id.id}" t-esc="batch.recipient_group_id.name"/>.
+                </div>
+                <div t-if="batch.retry_of_id and request.params.get('oa_info') != 'retried'" class="oa-hint" style="margin:0 0 12px;">
+                    Resends the failed numbers from
+                    <a t-attf-href="/my/disbursements/#{batch.retry_of_id.id}" t-esc="batch.retry_of_id.name"/>.
+                </div>
+                <div t-if="live_retry" class="oa-alert oa-alert-info">
+                    The failed numbers were resent in
+                    <a t-attf-href="/my/disbursements/#{live_retry.id}" t-esc="live_retry.name"/>.
+                </div>
+                <div t-if="can_retry" class="oa-card">
+                    <div class="oa-card-body oa-download-row" style="justify-content:space-between;align-items:center;">
+                        <div>
+                            <strong><t t-esc="batch.failed_count"/> number(s) failed.</strong>
+                            <div class="oa-hint" style="margin:2px 0 0;">
+                                Their airtime was refunded to your wallet. Retrying sends them again as a new send
+                                <t t-if="batch.organization_id.approval_required">(it may need approval)</t>.
+                            </div>
+                        </div>
+                        <form t-attf-action="/my/disbursements/#{batch.id}/retry" method="post">
+                            <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                            <button type="submit" class="oa-btn oa-btn-primary"
+                                    onclick="this.disabled=true;this.form.submit();">Retry failed numbers</button>
+                        </form>
+                    </div>
+                </div>
+                <div t-if="batch.state == 'rejected' and batch.rejection_reason" class="oa-alert oa-alert-error">
+                    Rejected: <t t-esc="batch.rejection_reason"/>
+                </div>
+                <div t-if="batch.state == 'pending_approval' and not can_decide" class="oa-alert oa-alert-info">
+                    Waiting for an approver. Nothing is sent until someone other than the requester approves it.
+                </div>
+                <t t-if="can_decide" t-call="oa_airtime.portal_approval_actions"/>
+
+                <div class="oa-card">
+                    <div class="oa-card-header">
+                        <span>
+                            <t t-set="st" t-value="batch._oa_portal_status()"/>
+                            <span t-attf-class="oa-badge oa-badge-#{st[1]}" t-esc="st[0]"/>
+                        </span>
+                        <span class="oa-hint" style="margin:0;display:flex;gap:12px;align-items:center;">
+                            <span>
+                                <t t-esc="batch.success_count"/>/<t t-esc="batch.total_lines"/> sent,
+                                <t t-esc="batch.failed_count"/> failed
+                            </span>
+                            <a t-attf-href="/my/disbursements/#{batch.id}" class="oa-btn oa-btn-sm">&#8635; Refresh</a>
+                            <a t-attf-href="/my/disbursements/#{batch.id}/results.csv" class="oa-btn oa-btn-sm">Download CSV</a>
+                        </span>
+                    </div>
+                    <div class="oa-card-body" style="padding:0;">
+                        <table class="oa-table">
+                            <thead>
+                                <tr><th>Phone Number</th><th>Product</th><th>Amount</th><th>Status</th><th>Error</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="batch.line_ids" t-as="line">
+                                    <td t-esc="line.msisdn"/>
+                                    <td t-esc="line.product_id.name"/>
+                                    <td><t t-esc="'{:,.2f}'.format(line.requested_amount)"/> <t t-esc="line.request_currency_id.name"/></td>
+                                    <td>
+                                        <t t-set="lst" t-value="line._oa_portal_status()"/>
+                                        <span t-attf-class="oa-badge oa-badge-#{lst[1]}" t-esc="lst[0]"/>
+                                    </td>
+                                    <td t-esc="line.error_message or ''"/>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div t-if="can_save_group and not batch.recipient_group_id" class="oa-card">
+                    <div class="oa-card-body">
+                        <form t-attf-action="/my/disbursements/#{batch.id}/save-group" method="post" class="oa-download-row">
+                            <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                            <div class="oa-field" style="flex:1 1 240px;">
+                                <label class="oa-form-label" for="oa_save_group">Save these numbers as a group</label>
+                                <input type="text" name="name" id="oa_save_group" class="oa-input" maxlength="80"
+                                       placeholder="e.g. Field sales team" required="required"/>
+                            </div>
+                            <button type="submit" class="oa-btn">Save group</button>
+                        </form>
+                        <div class="oa-hint">Keeps each number's network and amount, so next time it's one click.</div>
+                    </div>
+                </div>
+                <a href="/my/disbursements" class="oa-btn">&#8592; Back to Send Airtime</a>
+                <t t-call="oa_airtime.portal_confirm_dialog"/>
+            </div>
+        </t>
+    </template>
+
+    <template id="portal_team_page" name="Airtime: Team">
+        <t t-call="portal.portal_layout">
+            <t t-set="no_breadcrumbs" t-value="True"/>
+            <div class="container oa-portal-wrap">
+                <div class="oa-hero">
+                    <div class="oa-hero-top">
+                        <div class="oa-hero-mark" t-esc="(organization.name or '?')[:1].upper()"/>
+                        <div>
+                            <div class="oa-page-title" t-esc="organization.name"/>
+                            <div class="oa-subtitle">Your organization's team</div>
+                        </div>
+                    </div>
+                    <t t-call="oa_airtime.portal_nav"/>
+                </div>
+
+                <t t-if="request.params.get('oa_error') == 'invalid_input'">
+                    <div class="oa-alert oa-alert-error">Enter a valid email and pick a role.</div>
+                </t>
+                <t t-if="request.params.get('oa_error') == 'invite_failed'">
+                    <div class="oa-alert oa-alert-error">
+                        Couldn't send that invite — they may already be a member, or the email isn't usable.
+                    </div>
+                </t>
+                <t t-if="request.params.get('oa_info') == 'approver_updated'">
+                    <div class="oa-alert oa-alert-info">Approvers updated.</div>
+                </t>
+                <t t-if="request.params.get('oa_info') == 'invited'">
+                    <div class="oa-alert oa-alert-info">Invite sent — they'll get an email to set their password and log in.</div>
+                </t>
+
+                <div class="oa-card" t-if="is_org_admin">
+                    <div class="oa-card-header">Invite a Team Member</div>
+                    <div class="oa-card-body">
+                        <form action="/my/team/invite" method="post">
+                            <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                            <input type="hidden" name="invite_nonce" t-att-value="invite_nonce"/>
+                            <div class="oa-form-row">
+                                <div class="oa-field">
+                                    <label class="oa-form-label">Name</label>
+                                    <input type="text" name="name" class="oa-input"/>
+                                </div>
+                                <div class="oa-field">
+                                    <label class="oa-form-label">Email</label>
+                                    <input type="email" name="email" class="oa-input" required="required"/>
+                                </div>
+                                <div class="oa-field">
+                                    <label class="oa-form-label">Role</label>
+                                    <select name="role" class="oa-select">
+                                        <option value="agent">Agent</option>
+                                        <option value="finance">Finance Auditor</option>
+                                    </select>
+                                </div>
+                                <div class="oa-field" style="flex:0 0 auto;">
+                                    <button type="submit" class="oa-btn oa-btn-primary">Send Invite</button>
+                                </div>
+                            </div>
+                            <div class="oa-hint">
+                                They'll get an email with a link to set their password and log in.
+                                Org Admin invites are handled by your administrator.
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="oa-card">
+                    <div class="oa-card-header">
+                        Members
+                        <span class="oa-hint" style="margin:0;font-weight:400;">
+                            Approvers approve your organization's sends. Nobody can approve their own.
+                        </span>
+                    </div>
+                    <div class="oa-card-body" style="padding:0;">
+                        <table class="oa-table">
+                            <thead>
+                                <tr><th>Name</th><th>Email</th><th>Role</th><th>Approver</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="members" t-as="m">
+                                    <td t-esc="m.user_id.name"/>
+                                    <td t-esc="m.user_id.email or ''"/>
+                                    <td t-esc="dict(m._fields['role'].selection).get(m.role)"/>
+                                    <td>
+                                        <span t-attf-class="oa-badge #{m.is_approver and 'oa-badge-green' or 'oa-badge-gray'}"
+                                              t-esc="m.is_approver and 'Approver' or 'No'"/>
+                                        <form t-if="is_org_admin" t-attf-action="/my/team/#{m.id}/approver" method="post"
+                                              style="display:inline;">
+                                            <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                                            <button type="submit" class="oa-btn oa-btn-sm">
+                                                <t t-if="m.is_approver">Remove</t>
+                                                <t t-else="">Make approver</t>
+                                            </button>
+                                        </form>
+                                    </td>
+                                </tr>
+                                <tr t-if="not members">
+                                    <td colspan="4" class="oa-empty">No members yet.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </t>
+    </template>
+
+    <template id="portal_approval_actions" name="Airtime: Approve / Reject">
+        <div class="oa-card">
+            <div class="oa-card-header">Your decision</div>
+            <div class="oa-card-body">
+                <div class="oa-form-row">
+                    <form t-attf-action="/my/approvals/#{batch.id}/approve" method="post" class="oa-field" style="flex:0 0 auto;">
+                        <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                        <button type="submit" class="oa-btn oa-btn-primary"
+                                t-attf-onclick="return confirm('Approve and send #{batch.total_amount} #{batch.currency_id.name} of airtime now?');">
+                            Approve &amp; Send
+                        </button>
+                    </form>
+                    <form t-attf-action="/my/approvals/#{batch.id}/reject" method="post" class="oa-field"
+                          style="display:flex;gap:8px;align-items:flex-end;">
+                        <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                        <input type="text" name="reason" class="oa-input" placeholder="Reason for rejecting"
+                               required="required" maxlength="255"/>
+                        <button type="submit" class="oa-btn">Reject</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </template>
+
+    <template id="portal_approvals_page" name="Airtime: Approvals">
+        <t t-call="portal.portal_layout">
+            <t t-set="no_breadcrumbs" t-value="True"/>
+            <div class="container oa-portal-wrap">
+                <div class="oa-hero">
+                    <div class="oa-hero-top">
+                        <div class="oa-hero-mark" t-esc="(organization.name or '?')[:1].upper()"/>
+                        <div>
+                            <div class="oa-page-title" t-esc="organization.name"/>
+                            <div class="oa-subtitle">Sends waiting for approval. Nothing goes out until an approver says yes.</div>
+                        </div>
+                    </div>
+                    <t t-call="oa_airtime.portal_nav"/>
+                </div>
+
+                <t t-if="request.params.get('oa_error') == 'missing_reason'">
+                    <div class="oa-alert oa-alert-error">Enter a reason when rejecting, so the requester knows why.</div>
+                </t>
+                <t t-call="oa_airtime.portal_funds_alert"/>
+                <t t-if="request.params.get('oa_error') == 'cannot_decide'">
+                    <div class="oa-alert oa-alert-error">That send couldn't be decided — it may already have been handled, or you requested it yourself.</div>
+                </t>
+                <t t-if="request.params.get('oa_info') == 'rejected'">
+                    <div class="oa-alert oa-alert-info">Rejected. No airtime was sent.</div>
+                </t>
+
+                <div class="oa-card">
+                    <div class="oa-card-header">Waiting for approval</div>
+                    <div class="oa-card-body" style="padding:0;">
+                        <table class="oa-table">
+                            <thead>
+                                <tr><th>Send</th><th>Requested by</th><th>Recipients</th><th>Amount</th><th/></tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="batches" t-as="batch">
+                                    <td t-esc="batch.name"/>
+                                    <td t-esc="batch.requested_by_id.name"/>
+                                    <td t-esc="batch.total_lines"/>
+                                    <td><t t-esc="'{:,.2f}'.format(batch.total_amount)"/> <t t-esc="batch.currency_id.name"/></td>
+                                    <td>
+                                        <t t-if="batch.requested_by_id == current_user">
+                                            <span class="oa-hint">Your request — another approver decides</span>
+                                        </t>
+                                        <a t-else="" t-attf-href="/my/disbursements/#{batch.id}" class="oa-btn oa-btn-sm oa-btn-primary">Review</a>
+                                    </td>
+                                </tr>
+                                <tr t-if="not batches">
+                                    <td colspan="5" class="oa-empty">Nothing waiting for approval.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="oa-card">
+                    <div class="oa-card-header">Recently decided</div>
+                    <div class="oa-card-body" style="padding:0;">
+                        <table class="oa-table">
+                            <thead>
+                                <tr><th>Send</th><th>Requested by</th><th>Decision</th><th>Amount</th><th/></tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="decided" t-as="batch">
+                                    <td t-esc="batch.name"/>
+                                    <td t-esc="batch.requested_by_id.name"/>
+                                    <td>
+                                        <t t-if="batch.rejected_by_id">Rejected by <t t-esc="batch.rejected_by_id.name"/></t>
+                                        <t t-else="">Approved by <t t-esc="batch.approved_by_id.name"/></t>
+                                    </td>
+                                    <td><t t-esc="'{:,.2f}'.format(batch.total_amount)"/> <t t-esc="batch.currency_id.name"/></td>
+                                    <td><a t-attf-href="/my/disbursements/#{batch.id}" class="oa-btn oa-btn-sm">View</a></td>
+                                </tr>
+                                <tr t-if="not decided">
+                                    <td colspan="5" class="oa-empty">No decisions yet.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </t>
+    </template>
+
+    <!-- Adds Wallet / Send Airtime / Team tiles to Odoo's generic /my account page — otherwise a
+         freshly-activated member lands there with no visible link into any of our own portal pages. -->
+    <template id="portal_my_home_oa_airtime" name="Portal My Home: Airtime tiles"
+              inherit_id="portal.portal_my_home" customize_show="True" priority="30">
+        <xpath expr="//div[hasclass('o_portal_docs')]" position="before">
+            <t t-set="portal_service_category_enable" t-value="True"/>
+        </xpath>
+        <div id="portal_service_category" position="inside">
+            <t t-set="oa_member"
+               t-value="request.env['oa.organization.member'].sudo().search([('user_id', '=', request.env.user.id)], limit=1)"/>
+            <t t-if="oa_member">
+                <t t-call="portal.portal_docs_entry">
+                    <t t-set="title">Wallet</t>
+                    <t t-set="icon" t-value="'/oa_airtime/static/src/img/portal-wallet.svg'"/>
+                    <t t-set="text">Check your balance and request a top-up</t>
+                    <t t-set="url" t-value="'/my/wallet'"/>
+                    <t t-set="config_card" t-value="True"/>
+                </t>
+                <t t-call="portal.portal_docs_entry">
+                    <t t-set="title">Send Airtime</t>
+                    <t t-set="icon" t-value="'/oa_airtime/static/src/img/portal-send-airtime.svg'"/>
+                    <t t-set="text">Single send, bulk upload, or schedule</t>
+                    <t t-set="url" t-value="'/my/disbursements'"/>
+                    <t t-set="config_card" t-value="True"/>
+                </t>
+                <t t-if="oa_member.is_approver">
+                    <t t-call="portal.portal_docs_entry">
+                        <t t-set="title">Approvals</t>
+                        <t t-set="icon" t-value="'/oa_airtime/static/src/img/portal-approvals.svg'"/>
+                        <t t-set="text">Approve or reject your organization's sends</t>
+                        <t t-set="url" t-value="'/my/approvals'"/>
+                        <t t-set="config_card" t-value="True"/>
+                    </t>
+                </t>
+                <t t-if="oa_member.role == 'org_admin'">
+                    <t t-call="portal.portal_docs_entry">
+                        <t t-set="title">Team</t>
+                        <t t-set="icon" t-value="'/oa_airtime/static/src/img/portal-team.svg'"/>
+                        <t t-set="text">Invite and manage your organization's members</t>
+                        <t t-set="url" t-value="'/my/team'"/>
+                        <t t-set="config_card" t-value="True"/>
+                    </t>
+                </t>
+            </t>
+        </div>
+    </template>
+</odoo>

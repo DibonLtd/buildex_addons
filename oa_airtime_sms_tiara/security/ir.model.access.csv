@@ -1,0 +1,3 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_oa_sms_gateway_super_admin,oa.sms.gateway super admin,model_oa_sms_gateway,oa_airtime.group_oa_super_admin,1,1,1,1
+access_oa_sms_message_super_admin,oa.sms.message super admin,model_oa_sms_message,oa_airtime.group_oa_super_admin,1,1,1,0

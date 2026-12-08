@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_oa_mpesa_payment_list" model="ir.ui.view">
+        <field name="name">oa.mpesa.payment.list</field>
+        <field name="model">oa.mpesa.payment</field>
+        <field name="arch" type="xml">
+            <list create="false" decoration-success="state == 'paid'" decoration-danger="state == 'failed'"
+                  decoration-warning="state in ('pending', 'review')">
+                <field name="create_date" string="Started"/>
+                <field name="organization_id"/>
+                <field name="phone"/>
+                <field name="amount"/>
+                <field name="currency_id" column_invisible="True"/>
+                <field name="mpesa_receipt"/>
+                <field name="result_desc" optional="show"/>
+                <field name="environment" optional="hide"/>
+                <field name="state"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_oa_mpesa_payment_form" model="ir.ui.view">
+        <field name="name">oa.mpesa.payment.form</field>
+        <field name="model">oa.mpesa.payment</field>
+        <field name="arch" type="xml">
+            <form create="false">
+                <header>
+                    <button name="action_check_now" type="object" string="Ask M-Pesa Now"
+                            invisible="state != 'pending'"/>
+                    <button name="action_credit_after_review" type="object" string="Credit Wallet"
+                            class="btn-primary" invisible="state != 'review'"
+                            confirm="Only do this once the M-Pesa statement shows the full amount arrived. Credit the wallet?"/>
+                    <button name="action_reject_after_review" type="object" string="Don't Credit"
+                            invisible="state != 'review'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="pending,paid"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="organization_id"/>
+                            <field name="requested_by_id"/>
+                            <field name="phone"/>
+                            <field name="amount"/>
+                            <field name="currency_id" invisible="True"/>
+                            <field name="environment"/>
+                        </group>
+                        <group>
+                            <field name="mpesa_receipt"/>
+                            <field name="topup_id"/>
+                            <field name="result_code"/>
+                            <field name="result_desc"/>
+                            <field name="callback_amount"/>
+                            <field name="callback_received_at"/>
+                            <field name="last_query_at"/>
+                        </group>
+                    </group>
+                    <group string="Daraja">
+                        <field name="merchant_request_id"/>
+                        <field name="checkout_request_id"/>
+                        <field name="callback_payload"/>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_oa_mpesa_payment_search" model="ir.ui.view">
+        <field name="name">oa.mpesa.payment.search</field>
+        <field name="model">oa.mpesa.payment</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="organization_id"/>
+                <field name="mpesa_receipt"/>
+                <field name="phone"/>
+                <field name="checkout_request_id"/>
+                <filter name="needs_review" string="Needs Review" domain="[('state', '=', 'review')]"/>
+                <filter name="pending" string="Waiting for Payment" domain="[('state', '=', 'pending')]"/>
+                <filter name="paid" string="Paid" domain="[('state', '=', 'paid')]"/>
+                <filter name="failed" string="Failed" domain="[('state', '=', 'failed')]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_oa_mpesa_payment" model="ir.actions.act_window">
+        <field name="name">M-Pesa Payments</field>
+        <field name="path">oa-mpesa-payments</field>
+        <field name="res_model">oa.mpesa.payment</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No M-Pesa payments yet</p>
+            <p>Clients start one with "Pay with M-Pesa" on their Wallet page.</p>
+        </field>
+    </record>
+
+    <record id="action_oa_mpesa_settings" model="ir.actions.act_url">
+        <field name="name">M-Pesa (Daraja)</field>
+        <field name="url">/airtime/mpesa</field>
+        <field name="target">self</field>
+    </record>
+
+    <record id="view_oa_wallet_topup_form_mpesa" model="ir.ui.view">
+        <field name="name">oa.wallet.topup.form.mpesa</field>
+        <field name="model">oa.wallet.topup</field>
+        <field name="inherit_id" ref="oa_airtime.view_oa_wallet_topup_form"/>
+        <field name="arch" type="xml">
+            <field name="payment_reference" position="after">
+                <field name="mpesa_payment_id" invisible="not mpesa_payment_id"/>
+            </field>
+        </field>
+    </record>
+
+    <menuitem id="menu_oa_mpesa_payments" name="M-Pesa Payments" parent="oa_airtime.menu_oa_wallets_root"
+              action="action_oa_mpesa_payment" sequence="35"/>
+    <menuitem id="menu_oa_mpesa_settings" name="M-Pesa (Daraja)" parent="oa_airtime.menu_oa_configuration_root"
+              action="action_oa_mpesa_settings" sequence="45"/>
+</odoo>

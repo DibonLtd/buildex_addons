@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="cron_oa_dispatch_due_lines" model="ir.cron">
+        <field name="name">Airtime: Dispatch Due Disbursement Lines</field>
+        <field name="model_id" ref="model_oa_disbursement_dispatcher"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_dispatch_due_lines()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">minutes</field>
+        <field name="active">True</field>
+    </record>
+
+    <record id="cron_oa_recompute_wallet_balances" model="ir.cron">
+        <field name="name">Airtime: Recompute Wallet Balances</field>
+        <field name="model_id" ref="model_oa_wallet"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_recompute_balances()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">days</field>
+        <field name="active">True</field>
+    </record>
+
+    <record id="cron_oa_check_aggregator_float" model="ir.cron">
+        <field name="name">Airtime: Check Aggregator Float</field>
+        <field name="model_id" ref="model_oa_telco_credential"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_check_float()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">hours</field>
+        <field name="active">True</field>
+    </record>
+
+    <record id="cron_oa_generate_due_scheduled_batches" model="ir.cron">
+        <field name="name">Airtime: Generate Due Scheduled Batches</field>
+        <field name="model_id" ref="model_oa_disbursement_schedule"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_generate_due_batches()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">minutes</field>
+        <field name="active">True</field>
+    </record>
+
+    <record id="cron_oa_start_scheduled_batches" model="ir.cron">
+        <field name="name">Airtime: Start Send-Later Batches</field>
+        <field name="model_id" ref="model_oa_disbursement_batch"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_start_due_batches()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">minutes</field>
+        <field name="active">True</field>
+    </record>
+
+    <record id="cron_oa_daily_reconciliation" model="ir.cron">
+        <field name="name">Airtime: Daily Reconciliation</field>
+        <field name="model_id" ref="model_oa_reconciliation_run"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_daily_reconciliation()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">days</field>
+        <field name="active">True</field>
+    </record>
+</odoo>

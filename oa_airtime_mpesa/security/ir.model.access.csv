@@ -1,0 +1,3 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_oa_mpesa_config_super_admin,oa.mpesa.config super admin,model_oa_mpesa_config,oa_airtime.group_oa_super_admin,1,1,1,0
+access_oa_mpesa_payment_super_admin,oa.mpesa.payment super admin,model_oa_mpesa_payment,oa_airtime.group_oa_super_admin,1,1,0,0

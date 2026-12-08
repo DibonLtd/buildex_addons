@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <!-- Only loaded when "Demo data" is enabled on install — never on a real Production database. Odoo.sh
+         Development builds re-derive their database from scratch on every push rather than continuing
+         the previous build (see README.md), so this exists purely to save re-doing the same manual
+         Organization/Wallet/Approval Policy setup (README/MANUAL_TESTING.md steps 3-7) after every push —
+         it's real data going through the real ledger/approval APIs, not a shortcut around them. -->
+
+    <record id="demo_partner_org" model="res.partner">
+        <field name="name">Demo Retailer Ltd</field>
+        <field name="email">demo-retailer@example.com</field>
+    </record>
+
+    <record id="demo_organization" model="oa.organization">
+        <field name="name">Demo Retailer</field>
+        <field name="code">DEMOORG</field>
+        <field name="partner_id" ref="demo_partner_org"/>
+        <field name="currency_id" ref="base.KES"/>
+        <field name="kyc_state">verified</field>
+        <field name="approval_required" eval="True"/>
+        <field name="approval_min_amount">0.0</field>
+    </record>
+
+    <!-- Same balanced double-entry move the shell command / admin "Top Up" button use — nothing about
+         demo data bypasses the ledger. -->
+    <function model="oa.wallet" name="_post_ledger_move"
+        eval="[obj().env.ref('oa_airtime.demo_organization').wallet_id.id, 'topup', [
+            {'bucket': 'platform_float', 'direction': 'debit', 'amount': 50000.0, 'currency_id': ref('base.KES')},
+            {'bucket': 'org_available', 'direction': 'credit', 'amount': 50000.0, 'currency_id': ref('base.KES')},
+        ], 'demo_seed_funding']"/>
+
+</odoo>

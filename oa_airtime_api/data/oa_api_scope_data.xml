@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="scope_disbursements_read" model="oa.api.scope">
+        <field name="code">disbursements:read</field>
+        <field name="name">Disbursements: Read</field>
+    </record>
+    <record id="scope_disbursements_write" model="oa.api.scope">
+        <field name="code">disbursements:write</field>
+        <field name="name">Disbursements: Write</field>
+    </record>
+    <record id="scope_wallet_read" model="oa.api.scope">
+        <field name="code">wallet:read</field>
+        <field name="name">Wallet: Read</field>
+    </record>
+    <record id="scope_wallet_write" model="oa.api.scope">
+        <field name="code">wallet:write</field>
+        <field name="name">Wallet: Write</field>
+    </record>
+    <record id="scope_ledger_read" model="oa.api.scope">
+        <field name="code">ledger:read</field>
+        <field name="name">Ledger: Read</field>
+    </record>
+    <record id="scope_webhooks_manage" model="oa.api.scope">
+        <field name="code">webhooks:manage</field>
+        <field name="name">Webhooks: Manage</field>
+    </record>
+</odoo>

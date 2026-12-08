@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_oa_sms_gateway_form" model="ir.ui.view">
+        <field name="name">oa.sms.gateway.form</field>
+        <field name="model">oa.sms.gateway</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_check_balance" string="Check Balance" type="object" class="btn-primary"
+                            invisible="not has_api_key"/>
+                    <button name="action_send_test" string="Send Test SMS" type="object" invisible="not has_api_key"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group string="Tiara account">
+                            <field name="name"/>
+                            <field name="sender_id" placeholder="e.g. TIARA"/>
+                            <field name="has_api_key"/>
+                            <field name="api_key_input" password="True"
+                                   placeholder="Leave blank to keep the current key"/>
+                            <field name="active"/>
+                        </group>
+                        <group string="Testing">
+                            <field name="test_msisdn" placeholder="2547XXXXXXXX"/>
+                            <div colspan="2" class="text-muted">
+                                Save, then click Send Test SMS to text this number.
+                            </div>
+                        </group>
+                    </group>
+                    <group string="Endpoints">
+                        <field name="send_url"/>
+                        <field name="balance_url"/>
+                        <field name="dlr_url" widget="CopyClipboardChar"/>
+                        <div colspan="2" class="text-muted">
+                            Give Tiara the Delivery Report URL as your callback, so you can see which SMS
+                            actually reached the phone.
+                        </div>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_oa_sms_gateway_list" model="ir.ui.view">
+        <field name="name">oa.sms.gateway.list</field>
+        <field name="model">oa.sms.gateway</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="sender_id"/>
+                <field name="has_api_key"/>
+                <field name="active"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_oa_sms_gateway" model="ir.actions.act_window">
+        <field name="name">SMS Gateway</field>
+        <field name="res_model">oa.sms.gateway</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="view_oa_sms_message_list" model="ir.ui.view">
+        <field name="name">oa.sms.message.list</field>
+        <field name="model">oa.sms.message</field>
+        <field name="arch" type="xml">
+            <list create="false" decoration-danger="state == 'failed'" decoration-muted="state == 'queued'">
+                <field name="create_date" string="Queued"/>
+                <field name="organization_id"/>
+                <field name="batch_id"/>
+                <field name="to"/>
+                <field name="body"/>
+                <field name="state" widget="badge" decoration-success="state == 'sent'"
+                       decoration-danger="state == 'failed'"/>
+                <field name="delivery_status"/>
+                <field name="error_message" optional="show"/>
+                <button name="action_retry" string="Retry" type="object" icon="fa-repeat"
+                        invisible="state != 'failed'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_oa_sms_message_search" model="ir.ui.view">
+        <field name="name">oa.sms.message.search</field>
+        <field name="model">oa.sms.message</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="to"/>
+                <field name="organization_id"/>
+                <field name="batch_id"/>
+                <filter name="failed" string="Failed" domain="[('state', '=', 'failed')]"/>
+                <filter name="queued" string="Queued" domain="[('state', '=', 'queued')]"/>
+                <filter name="not_delivered" string="Sent, not delivered"
+                        domain="[('state', '=', 'sent'), ('delivered', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_oa_sms_message" model="ir.actions.act_window">
+        <field name="name">Recipient SMS</field>
+        <field name="res_model">oa.sms.message</field>
+        <field name="view_mode">list</field>
+    </record>
+
+    <record id="view_oa_organization_form_sms" model="ir.ui.view">
+        <field name="name">oa.organization.form.sms</field>
+        <field name="model">oa.organization</field>
+        <field name="inherit_id" ref="oa_airtime.view_oa_organization_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//notebook" position="inside">
+                <page string="SMS">
+                    <group>
+                        <field name="sms_notify_recipients"/>
+                        <field name="sms_template" invisible="not sms_notify_recipients"/>
+                    </group>
+                    <div class="text-muted" invisible="not sms_notify_recipients">
+                        Sent to each recipient once their airtime goes through. Placeholders: {amount},
+                        {currency}, {organization}, {phone}.
+                    </div>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_oa_disbursement_batch_form_sms" model="ir.ui.view">
+        <field name="name">oa.disbursement.batch.form.sms</field>
+        <field name="model">oa.disbursement.batch</field>
+        <field name="inherit_id" ref="oa_airtime.view_oa_disbursement_batch_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='line_ids']/list/field[@name='error_message']" position="after">
+                <field name="sms_status" optional="show"/>
+            </xpath>
+        </field>
+    </record>
+
+    <template id="portal_disbursement_batch_page_sms" inherit_id="oa_airtime.portal_disbursement_batch_page"
+              name="Airtime: Batch Detail SMS column">
+        <xpath expr="//table[hasclass('oa-table')]/thead/tr/th[last()]" position="after">
+            <th>SMS</th>
+        </xpath>
+        <xpath expr="//table[hasclass('oa-table')]/tbody/tr/td[last()]" position="after">
+            <td t-esc="line.sms_status or ''"/>
+        </xpath>
+    </template>
+
+    <menuitem id="menu_oa_sms_messages" name="Recipient SMS" parent="oa_airtime.menu_oa_root"
+              action="action_oa_sms_message" sequence="25"/>
+    <menuitem id="menu_oa_sms_gateway" name="SMS Gateway" parent="oa_airtime.menu_oa_configuration_root"
+              action="action_oa_sms_gateway" sequence="45"/>
+</odoo>
