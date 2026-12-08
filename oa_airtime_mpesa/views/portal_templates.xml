@@ -1,0 +1,255 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Wallet page: "Pay with M-Pesa" above the manual top-up request, which stays for bank transfers. -->
+    <template id="portal_wallet_topup_page_mpesa" inherit_id="oa_airtime.portal_wallet_topup_page"
+              name="Airtime: Wallet Pay with M-Pesa">
+        <xpath expr="//div[hasclass('oa-card')][@t-if='not is_finance']" position="before">
+            <div class="oa-card" id="mpesa" t-if="not is_finance and mpesa_available">
+                <div class="oa-card-header"><span class="oa-card-title"><t t-call="oa_airtime.portal_icon"><t t-set="icon" t-value="'wallet'"/></t>Pay with M-Pesa</span></div>
+                <div class="oa-card-body">
+                    <t t-set="mpesa_error" t-value="request.params.get('oa_mpesa_error')"/>
+                    <div t-if="mpesa_error == 'invalid_amount'" class="oa-alert oa-alert-error">Enter a whole amount between 1 and 250,000 KES.</div>
+                    <div t-if="mpesa_error == 'invalid_phone'" class="oa-alert oa-alert-error">Enter a Safaricom number, e.g. 0712345678.</div>
+                    <div t-if="mpesa_error in ('unavailable', 'wrong_currency')" class="oa-alert oa-alert-error">Paying with M-Pesa isn't available right now. Use the top-up request below.</div>
+                    <div t-if="mpesa_error == 'already_submitted'" class="oa-alert oa-alert-info">That payment was already started. Check your phone for the M-Pesa prompt.</div>
+                    <div t-if="mpesa_error == 'not_sent'" class="oa-alert oa-alert-error">M-Pesa couldn't send the payment prompt. Check the number and try again.</div>
+                    <div class="oa-hint" style="margin:0 0 12px;">
+                        Enter the amount and a Safaricom number. That phone gets an M-Pesa prompt: enter your
+                        PIN and the units are added as soon as Safaricom confirms, usually within a minute.
+                    </div>
+                    <form action="/my/wallet/mpesa" method="post">
+                        <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                        <input type="hidden" name="mpesa_nonce" t-att-value="mpesa_nonce"/>
+                        <div class="oa-form-row" style="align-items:flex-start;">
+                            <div class="oa-field">
+                                <label class="oa-form-label" for="oa_mpesa_amount">Amount (KES)</label>
+                                <input type="number" step="1" min="1" max="250000" name="amount" id="oa_mpesa_amount"
+                                       class="oa-input" required="required"/>
+                                <div class="oa-quick">
+                                    <button type="button" onclick="document.getElementById('oa_mpesa_amount').value=1000">1,000</button>
+                                    <button type="button" onclick="document.getElementById('oa_mpesa_amount').value=5000">5,000</button>
+                                    <button type="button" onclick="document.getElementById('oa_mpesa_amount').value=10000">10,000</button>
+                                    <button type="button" onclick="document.getElementById('oa_mpesa_amount').value=50000">50,000</button>
+                                </div>
+                            </div>
+                            <div class="oa-field">
+                                <label class="oa-form-label" for="oa_mpesa_phone">M-Pesa Phone Number</label>
+                                <input type="tel" name="phone" id="oa_mpesa_phone" class="oa-input" maxlength="16"
+                                       placeholder="0712345678" t-att-value="mpesa_phone or ''" required="required"/>
+                                <div class="oa-hint">The phone that will get the PIN prompt</div>
+                            </div>
+                            <div class="oa-field" style="flex:0 0 auto; align-self:flex-end;">
+                                <button type="submit" class="oa-btn oa-btn-accent">Send M-Pesa Prompt</button>
+                            </div>
+                        </div>
+                    </form>
+                    <table class="oa-table" t-if="mpesa_payments" style="margin-top:14px;">
+                        <thead>
+                            <tr><th>Date</th><th>Amount</th><th>Phone</th><th>Status</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr t-foreach="mpesa_payments" t-as="mp">
+                                <td><a t-attf-href="/my/wallet/mpesa/#{mp.id}" t-esc="mp.create_date" t-options="{'widget': 'datetime'}"/></td>
+                                <td><t t-esc="'{:,.0f}'.format(mp.amount)"/> <t t-esc="mp.currency_id.name"/></td>
+                                <td t-esc="mp.phone or ''"/>
+                                <td>
+                                    <t t-set="mst" t-value="mp._oa_portal_status()"/>
+                                    <span t-attf-class="oa-badge oa-badge-#{mst[1]}" t-esc="mst[0]"/>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </xpath>
+    </template>
+
+    <template id="portal_mpesa_status_page" name="Airtime: M-Pesa Payment Status">
+        <t t-call="portal.portal_layout">
+            <t t-set="no_breadcrumbs" t-value="True"/>
+            <div class="container oa-portal-wrap">
+                <div class="oa-hero">
+                    <div class="oa-hero-top">
+                        <div class="oa-hero-mark" t-esc="(organization.name or '?')[:1].upper()"/>
+                        <div>
+                            <div class="oa-page-title">M-Pesa payment</div>
+                            <div class="oa-subtitle">
+                                <t t-esc="'{:,.0f}'.format(payment.amount)"/> <t t-esc="payment.currency_id.name"/>
+                                from <t t-esc="payment.phone"/>
+                            </div>
+                        </div>
+                    </div>
+                    <t t-call="oa_airtime.portal_nav"/>
+                </div>
+
+                <div class="oa-card">
+                    <div class="oa-card-header">
+                        <t t-set="st" t-value="payment._oa_portal_status()"/>
+                        <span t-attf-class="oa-badge oa-badge-#{st[1]}" t-esc="st[0]"/>
+                    </div>
+                    <div class="oa-card-body">
+                        <t t-if="payment.state == 'pending'">
+                            <p>
+                                Check the phone <strong t-esc="payment.phone"/> for the M-Pesa prompt and enter your PIN.
+                                This page updates by itself; the units are added as soon as Safaricom confirms.
+                            </p>
+                            <script>setTimeout(function () { window.location.reload(); }, 5000);</script>
+                        </t>
+                        <t t-elif="payment.state == 'paid'">
+                            <p>
+                                <strong><t t-esc="'{:,.2f}'.format(payment.amount)"/> <t t-esc="payment.currency_id.name"/></strong>
+                                was added to your wallet.
+                                <t t-if="payment.mpesa_receipt">M-Pesa receipt <strong t-esc="payment.mpesa_receipt"/>.</t>
+                            </p>
+                            <p>Available now: <strong><t t-esc="'{:,.2f}'.format(wallet.available_balance)"/> <t t-esc="wallet.currency_id.name"/></strong></p>
+                        </t>
+                        <t t-elif="payment.state == 'review'">
+                            <p>
+                                Safaricom confirmed the payment, but something about it needs a quick check before
+                                the units are added. We'll add them as soon as it's checked. There's no need to pay again.
+                            </p>
+                        </t>
+                        <t t-else="">
+                            <p>Nothing was charged and nothing was added to the wallet. <t t-esc="payment._failure_message()"/></p>
+                        </t>
+                        <div class="oa-actions" style="margin-top:14px;">
+                            <a href="/my/wallet#mpesa" class="oa-btn">
+                                <t t-if="payment.state == 'failed'">Try again</t>
+                                <t t-else="">&#8592; Back to Wallet</t>
+                            </a>
+                            <a t-if="payment.state == 'pending'" t-attf-href="/my/wallet/mpesa/#{payment.id}" class="oa-btn">&#8635; Refresh</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </t>
+    </template>
+
+    <template id="mpesa_settings_page" name="Airtime: M-Pesa settings for super admins">
+        <t t-call="portal.portal_layout">
+            <t t-set="no_breadcrumbs" t-value="True"/>
+            <div class="container oa-portal-wrap">
+                <t t-call="oa_airtime.portal_style"/>
+                <div class="oa-hero">
+                    <div class="oa-hero-top">
+                        <div class="oa-hero-mark">M</div>
+                        <div>
+                            <div class="oa-page-title">M-Pesa top-ups</div>
+                            <div class="oa-subtitle">The Daraja shortcode every organization pays into to top up its wallet</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div t-if="error" class="oa-alert oa-alert-error" t-esc="error"/>
+                <div t-if="info" class="oa-alert oa-alert-info" t-esc="info"/>
+                <div t-if="config.enabled" class="oa-alert oa-alert-info">
+                    On: clients see "Pay with M-Pesa" on their Wallet page
+                    (<t t-esc="dict(config._fields['environment'].selection).get(config.environment)"/>).
+                    <a t-att-href="payments_url">See M-Pesa payments</a>
+                </div>
+                <div t-elif="missing" class="oa-alert oa-alert-error">
+                    Off. Still needed: <t t-esc="', '.join(missing)"/>.
+                </div>
+                <div t-else="" class="oa-alert oa-alert-error">Off: clients can only request manual top-ups.</div>
+
+                <form action="/airtime/mpesa" method="post">
+                    <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                    <div class="oa-card">
+                        <div class="oa-card-header"><span class="oa-card-title">Shortcode</span></div>
+                        <div class="oa-card-body">
+                            <div class="oa-form-row" style="align-items:flex-start;">
+                                <div class="oa-field">
+                                    <label class="oa-form-label" for="oa_env">Environment</label>
+                                    <select name="environment" id="oa_env" class="oa-input">
+                                        <option value="sandbox" t-att-selected="config.environment == 'sandbox' or None">Sandbox (test money)</option>
+                                        <option value="live" t-att-selected="config.environment == 'live' or None">Live</option>
+                                    </select>
+                                </div>
+                                <div class="oa-field">
+                                    <label class="oa-form-label" for="oa_type">Type</label>
+                                    <select name="shortcode_type" id="oa_type" class="oa-input">
+                                        <option value="paybill" t-att-selected="config.shortcode_type == 'paybill' or None">Paybill</option>
+                                        <option value="till" t-att-selected="config.shortcode_type == 'till' or None">Buy Goods (Till)</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="oa-form-row" style="align-items:flex-start;">
+                                <div class="oa-field">
+                                    <label class="oa-form-label" for="oa_shortcode">Business Shortcode</label>
+                                    <input type="text" name="business_shortcode" id="oa_shortcode" class="oa-input"
+                                           maxlength="20" t-att-value="config.business_shortcode or ''" placeholder="e.g. 174379"/>
+                                    <div class="oa-hint">The paybill number. For a till, the store number Safaricom issued the passkey for.</div>
+                                </div>
+                                <div class="oa-field">
+                                    <label class="oa-form-label" for="oa_till">Till Number</label>
+                                    <input type="text" name="till_number" id="oa_till" class="oa-input"
+                                           maxlength="20" t-att-value="config.till_number or ''" placeholder="Buy Goods only"/>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="oa-card">
+                        <div class="oa-card-header"><span class="oa-card-title">Daraja app credentials</span></div>
+                        <div class="oa-card-body">
+                            <div class="oa-hint" style="margin:0 0 12px;">
+                                From your app on developer.safaricom.co.ke. They're stored encrypted and never shown again:
+                                leave a box empty to keep what's saved.
+                            </div>
+                            <div class="oa-form-row" style="align-items:flex-start;">
+                                <div class="oa-field">
+                                    <label class="oa-form-label" for="oa_ck">Consumer Key</label>
+                                    <input type="password" name="consumer_key" id="oa_ck" class="oa-input" autocomplete="off"
+                                           t-att-placeholder="'Saved; leave empty to keep' if 'consumer_key' in saved_secrets else ''"/>
+                                </div>
+                                <div class="oa-field">
+                                    <label class="oa-form-label" for="oa_cs">Consumer Secret</label>
+                                    <input type="password" name="consumer_secret" id="oa_cs" class="oa-input" autocomplete="off"
+                                           t-att-placeholder="'Saved; leave empty to keep' if 'consumer_secret' in saved_secrets else ''"/>
+                                </div>
+                                <div class="oa-field">
+                                    <label class="oa-form-label" for="oa_pk">Passkey</label>
+                                    <input type="password" name="passkey" id="oa_pk" class="oa-input" autocomplete="off"
+                                           t-att-placeholder="'Saved; leave empty to keep' if 'passkey' in saved_secrets else ''"/>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="oa-card">
+                        <div class="oa-card-header"><span class="oa-card-title">Callback</span></div>
+                        <div class="oa-card-body">
+                            <div class="oa-hint" style="margin:0 0 8px;">
+                                Safaricom posts each payment's result here. The wallet is only credited after Safaricom
+                                also confirms the payment directly, so a missed callback only delays a top-up by about a minute.
+                            </div>
+                            <div><code t-esc="callback_url"/></div>
+                            <div t-if="not callback_url.startswith('https://')" class="oa-alert oa-alert-error" style="margin-top:10px;">
+                                Safaricom only calls https addresses. Set the public address below (or web.base.url) to an https one.
+                            </div>
+                            <div class="oa-field" style="margin-top:12px;">
+                                <label class="oa-form-label" for="oa_cb">Public address (optional)</label>
+                                <input type="url" name="callback_base_url" id="oa_cb" class="oa-input"
+                                       t-att-value="config.callback_base_url or ''" placeholder="Defaults to this server's address"/>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="oa-card">
+                        <div class="oa-card-body">
+                            <label style="display:flex; gap:8px; align-items:center; margin:0 0 12px;">
+                                <input type="checkbox" name="enabled" value="1" t-att-checked="config.enabled or None"/>
+                                Let clients pay with M-Pesa
+                            </label>
+                            <div class="oa-actions">
+                                <button type="submit" class="oa-btn oa-btn-primary">Save</button>
+                                <button type="submit" name="check" value="1" class="oa-btn">Save and check connection</button>
+                                <a t-att-href="payments_url" class="oa-btn">M-Pesa payments</a>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </t>
+    </template>
+</odoo>

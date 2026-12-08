@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_oa_root" name="Airtime Disbursement" groups="group_oa_super_admin"/>
+
+    <menuitem id="menu_oa_transactions_root" name="Transactions" parent="menu_oa_root" sequence="10"/>
+    <menuitem id="menu_oa_batches" name="All Batches" parent="menu_oa_transactions_root"
+              action="action_oa_disbursement_batch" sequence="10"/>
+    <menuitem id="menu_oa_batches_single" name="Single Sends" parent="menu_oa_transactions_root"
+              action="action_oa_disbursement_batch_single" sequence="20"/>
+    <menuitem id="menu_oa_batches_bulk" name="Bulk Sends" parent="menu_oa_transactions_root"
+              action="action_oa_disbursement_batch_bulk" sequence="30"/>
+    <menuitem id="menu_oa_batches_scheduled" name="Scheduled Sends" parent="menu_oa_transactions_root"
+              action="action_oa_disbursement_batch_scheduled" sequence="40"/>
+    <menuitem id="menu_oa_schedules" name="Schedules" parent="menu_oa_transactions_root"
+              action="action_oa_disbursement_schedule" sequence="50"/>
+    <menuitem id="menu_oa_lines" name="All Transactions" parent="menu_oa_transactions_root"
+              action="action_oa_disbursement_line" sequence="60"/>
+
+    <menuitem id="menu_oa_approvals_root" name="Approvals" parent="menu_oa_root" sequence="5"/>
+    <menuitem id="menu_oa_topup_requests" name="Top-Up Requests" parent="menu_oa_approvals_root"
+              action="action_oa_topup_requests" sequence="10"/>
+    <menuitem id="menu_oa_batches_awaiting_approval" name="Sends Awaiting Approval" parent="menu_oa_approvals_root"
+              action="action_oa_batches_awaiting_approval" sequence="20"/>
+
+    <menuitem id="menu_oa_wallets_root" name="Wallets &amp; Ledger" parent="menu_oa_root" sequence="30"/>
+    <menuitem id="menu_oa_wallets" name="Wallets" parent="menu_oa_wallets_root"
+              action="action_oa_wallet" sequence="10"/>
+    <menuitem id="menu_oa_ledger_moves" name="Ledger Moves" parent="menu_oa_wallets_root"
+              action="action_oa_ledger_move" sequence="20"/>
+    <menuitem id="menu_oa_wallet_topups" name="Top-Ups" parent="menu_oa_wallets_root"
+              action="action_oa_wallet_topup" sequence="30"/>
+
+    <menuitem id="menu_oa_reconciliation_root" name="Reconciliation" parent="menu_oa_root" sequence="40"/>
+    <menuitem id="menu_oa_reconciliation_runs" name="Runs" parent="menu_oa_reconciliation_root"
+              action="action_oa_reconciliation_run" sequence="10"/>
+    <menuitem id="menu_oa_reconciliation_mismatches" name="Mismatches" parent="menu_oa_reconciliation_root"
+              action="action_oa_reconciliation_mismatch" sequence="20"/>
+
+    <menuitem id="menu_oa_reporting_root" name="Reporting" parent="menu_oa_root" sequence="50"/>
+    <menuitem id="menu_oa_disbursement_line_report" name="Disbursements" parent="menu_oa_reporting_root"
+              action="action_oa_disbursement_line_report" sequence="10"/>
+    <menuitem id="menu_oa_disbursement_batch_report" name="Batches" parent="menu_oa_reporting_root"
+              action="action_oa_disbursement_batch_report" sequence="20"/>
+    <menuitem id="menu_oa_ledger_entry_report" name="Ledger" parent="menu_oa_reporting_root"
+              action="action_oa_ledger_entry_report" sequence="30"/>
+    <menuitem id="menu_oa_wallet_topup_report" name="Top-Ups" parent="menu_oa_reporting_root"
+              action="action_oa_wallet_topup_report" sequence="40"/>
+    <menuitem id="menu_oa_reconciliation_mismatch_report" name="Reconciliation Exposure"
+              parent="menu_oa_reporting_root" action="action_oa_reconciliation_mismatch_report" sequence="50"/>
+
+    <menuitem id="menu_oa_configuration_root" name="Configuration" parent="menu_oa_root" sequence="90"/>
+    <menuitem id="menu_oa_organizations" name="Organizations" parent="menu_oa_configuration_root"
+              action="action_oa_organization" sequence="10"/>
+    <menuitem id="menu_oa_telco_aggregators" name="Telco Aggregators" parent="menu_oa_configuration_root"
+              action="action_oa_telco_aggregator" sequence="30"/>
+    <menuitem id="menu_oa_telco_credentials" name="Telco Credentials" parent="menu_oa_configuration_root"
+              action="action_oa_telco_credential" sequence="40"/>
+    <menuitem id="menu_oa_telco_operators" name="Operators" parent="menu_oa_configuration_root"
+              action="action_oa_telco_operator" sequence="50"/>
+</odoo>

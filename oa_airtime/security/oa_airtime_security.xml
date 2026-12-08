@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="module_category_oa_airtime" model="ir.module.category">
+        <field name="name">Airtime Disbursement</field>
+    </record>
+
+    <record id="group_oa_super_admin" model="res.groups">
+        <field name="name">Super Admin</field>
+        <field name="category_id" ref="module_category_oa_airtime"/>
+        <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+    </record>
+
+    <record id="group_oa_portal_operator" model="res.groups">
+        <field name="name">Org Admin / Agent (Portal)</field>
+        <field name="category_id" ref="module_category_oa_airtime"/>
+        <field name="implied_ids" eval="[(4, ref('base.group_portal'))]"/>
+    </record>
+
+    <record id="group_oa_portal_finance" model="res.groups">
+        <field name="name">Finance Auditor (Portal, read-only)</field>
+        <field name="category_id" ref="module_category_oa_airtime"/>
+        <field name="implied_ids" eval="[(4, ref('base.group_portal'))]"/>
+    </record>
+
+    <!-- Super admin: unrestricted access to every org -->
+    <record id="rule_oa_super_admin_all" model="ir.rule">
+        <field name="name">Super Admin: all organizations</field>
+        <field name="model_id" ref="model_oa_organization"/>
+        <field name="groups" eval="[(4, ref('group_oa_super_admin'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+    </record>
+
+    <!-- Portal (both operator and finance): scoped to organizations the user is a member of -->
+    <record id="rule_oa_organization_portal" model="ir.rule">
+        <field name="name">Portal: own organization only</field>
+        <field name="model_id" ref="model_oa_organization"/>
+        <field name="groups" eval="[(4, ref('group_oa_portal_operator')), (4, ref('group_oa_portal_finance'))]"/>
+        <field name="domain_force">[('member_ids.user_id', '=', user.id)]</field>
+    </record>
+
+    <record id="rule_oa_wallet_portal" model="ir.rule">
+        <field name="name">Portal: own organization's wallet only</field>
+        <field name="model_id" ref="model_oa_wallet"/>
+        <field name="groups" eval="[(4, ref('group_oa_portal_operator')), (4, ref('group_oa_portal_finance'))]"/>
+        <field name="domain_force">[('organization_id.member_ids.user_id', '=', user.id)]</field>
+    </record>
+
+    <record id="rule_oa_wallet_topup_portal" model="ir.rule">
+        <field name="name">Portal: own organization's top-ups only</field>
+        <field name="model_id" ref="model_oa_wallet_topup"/>
+        <field name="groups" eval="[(4, ref('group_oa_portal_operator')), (4, ref('group_oa_portal_finance'))]"/>
+        <field name="domain_force">[('organization_id.member_ids.user_id', '=', user.id)]</field>
+    </record>
+
+    <record id="rule_oa_batch_portal" model="ir.rule">
+        <field name="name">Portal: own organization's batches only</field>
+        <field name="model_id" ref="model_oa_disbursement_batch"/>
+        <field name="groups" eval="[(4, ref('group_oa_portal_operator')), (4, ref('group_oa_portal_finance'))]"/>
+        <field name="domain_force">[('organization_id.member_ids.user_id', '=', user.id)]</field>
+    </record>
+
+    <record id="rule_oa_line_portal" model="ir.rule">
+        <field name="name">Portal: own organization's lines only</field>
+        <field name="model_id" ref="model_oa_disbursement_line"/>
+        <field name="groups" eval="[(4, ref('group_oa_portal_operator')), (4, ref('group_oa_portal_finance'))]"/>
+        <field name="domain_force">[('batch_id.organization_id.member_ids.user_id', '=', user.id)]</field>
+    </record>
+
+    <record id="rule_oa_ledger_move_portal" model="ir.rule">
+        <field name="name">Portal: own organization's ledger moves only (read-only via access rights)</field>
+        <field name="model_id" ref="model_oa_ledger_move"/>
+        <field name="groups" eval="[(4, ref('group_oa_portal_operator')), (4, ref('group_oa_portal_finance'))]"/>
+        <field name="domain_force">[('organization_id.member_ids.user_id', '=', user.id)]</field>
+    </record>
+
+    <record id="rule_oa_reconciliation_mismatch_portal" model="ir.rule">
+        <field name="name">Portal finance: own organization's reconciliation mismatches (read-only)</field>
+        <field name="model_id" ref="model_oa_reconciliation_mismatch"/>
+        <field name="groups" eval="[(4, ref('group_oa_portal_finance'))]"/>
+        <field name="domain_force">[('line_id.organization_id.member_ids.user_id', '=', user.id)]</field>
+    </record>
+
+    <record id="rule_oa_schedule_portal" model="ir.rule">
+        <field name="name">Portal operator: own organization's schedules only</field>
+        <field name="model_id" ref="model_oa_disbursement_schedule"/>
+        <field name="groups" eval="[(4, ref('group_oa_portal_operator'))]"/>
+        <field name="domain_force">[('organization_id.member_ids.user_id', '=', user.id)]</field>
+    </record>
+
+    <record id="rule_oa_recipient_group_portal" model="ir.rule">
+        <field name="name">Portal: own organization's recipient groups only</field>
+        <field name="model_id" ref="model_oa_recipient_group"/>
+        <field name="groups" eval="[(4, ref('group_oa_portal_operator')), (4, ref('group_oa_portal_finance'))]"/>
+        <field name="domain_force">[('organization_id.member_ids.user_id', '=', user.id)]</field>
+    </record>
+
+    <record id="rule_oa_recipient_group_line_portal" model="ir.rule">
+        <field name="name">Portal: own organization's saved recipients only</field>
+        <field name="model_id" ref="model_oa_recipient_group_line"/>
+        <field name="groups" eval="[(4, ref('group_oa_portal_operator')), (4, ref('group_oa_portal_finance'))]"/>
+        <field name="domain_force">[('group_id.organization_id.member_ids.user_id', '=', user.id)]</field>
+    </record>
+
+    <record id="rule_oa_webhook_subscription_portal" model="ir.rule">
+        <field name="name">Portal operator: own organization's webhook subscriptions only</field>
+        <field name="model_id" ref="model_oa_webhook_subscription"/>
+        <field name="groups" eval="[(4, ref('group_oa_portal_operator'))]"/>
+        <field name="domain_force">[('organization_id.member_ids.user_id', '=', user.id)]</field>
+    </record>
+</odoo>

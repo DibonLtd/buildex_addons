@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_oa_reconciliation_run_form" model="ir.ui.view">
+        <field name="name">oa.reconciliation.run.form</field>
+        <field name="model">oa.reconciliation.run</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_upload_statement" string="Process Statement" type="object"
+                            class="oe_highlight" invisible="state != 'draft' or not statement_attachment_id"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="aggregator_id"/>
+                            <field name="credential_id"/>
+                            <field name="organization_id"/>
+                            <field name="source"/>
+                        </group>
+                        <group>
+                            <field name="period_start"/>
+                            <field name="period_end"/>
+                            <field name="statement_attachment_id"/>
+                        </group>
+                    </group>
+                    <group>
+                        <field name="lines_checked_count"/>
+                        <field name="mismatches_found_count"/>
+                        <field name="auto_resolved_count"/>
+                    </group>
+                    <notebook>
+                        <page string="Mismatches">
+                            <field name="mismatch_ids">
+                                <list>
+                                    <field name="mismatch_type"/>
+                                    <field name="resolution_state"/>
+                                    <field name="resolution_action"/>
+                                    <field name="amount_at_risk"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_oa_reconciliation_run_list" model="ir.ui.view">
+        <field name="name">oa.reconciliation.run.list</field>
+        <field name="model">oa.reconciliation.run</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="aggregator_id"/>
+                <field name="source"/>
+                <field name="state"/>
+                <field name="mismatches_found_count"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_oa_reconciliation_run" model="ir.actions.act_window">
+        <field name="name">Reconciliation Runs</field>
+        <field name="res_model">oa.reconciliation.run</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="view_oa_reconciliation_mismatch_form" model="ir.ui.view">
+        <field name="name">oa.reconciliation.mismatch.form</field>
+        <field name="model">oa.reconciliation.mismatch</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <group>
+                        <field name="mismatch_type"/>
+                        <field name="resolution_state"/>
+                        <field name="resolution_action"/>
+                        <field name="amount_at_risk"/>
+                        <field name="line_id"/>
+                        <field name="attempt_id"/>
+                    </group>
+                    <field name="resolution_notes" placeholder="Mandatory before resolving a manual-review row..."/>
+                    <button name="action_resolve_failed_statement_success" string="Resolve (Recharge Org)"
+                            type="object" class="oe_highlight"
+                            invisible="mismatch_type != 'failed_statement_success' or resolution_state != 'manual_review'"/>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_oa_reconciliation_mismatch_list" model="ir.ui.view">
+        <field name="name">oa.reconciliation.mismatch.list</field>
+        <field name="model">oa.reconciliation.mismatch</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="mismatch_type"/>
+                <field name="resolution_state"/>
+                <field name="amount_at_risk"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_oa_reconciliation_mismatch" model="ir.actions.act_window">
+        <field name="name">Mismatches</field>
+        <field name="res_model">oa.reconciliation.mismatch</field>
+        <field name="view_mode">list,form</field>
+    </record>
+</odoo>

@@ -1,0 +1,20 @@
+{
+    "name": "Airtime Disbursement Platform - Tiara SMS Notifications",
+    "summary": "Texts each recipient through Tiara Connect once their airtime has been sent.",
+    "version": "18.0.1.0.0",
+    "category": "Operations",
+    "author": "Dibon",
+    "maintainer": "Dibon",
+    "website": "https://dibon.co.ke",
+    "support": "abiwott@dibon.co.ke",
+    "license": "OPL-1",
+    "depends": ["oa_airtime"],
+    "data": [
+        "security/ir.model.access.csv",
+        "data/ir_cron_data.xml",
+        "views/oa_sms_views.xml",
+    ],
+    "images": ["static/description/banner.png"],
+    "installable": True,
+    "application": False,
+}

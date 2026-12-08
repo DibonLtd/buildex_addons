@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Settles prompts whose callback never arrived (or was blocked) by asking Safaricom directly. -->
+    <record id="ir_cron_oa_mpesa_settle_pending" model="ir.cron">
+        <field name="name">Airtime: Settle M-Pesa Top-Ups</field>
+        <field name="model_id" ref="model_oa_mpesa_payment"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_settle_pending()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">minutes</field>
+        <field name="active" eval="True"/>
+    </record>
+</odoo>

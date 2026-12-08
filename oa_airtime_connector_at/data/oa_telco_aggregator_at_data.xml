@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="aggregator_at" model="oa.telco.aggregator">
+        <field name="name">Africa's Talking</field>
+        <field name="code">AFRICAS_TALKING</field>
+        <field name="adapter_model">oa.telco.adapter.at</field>
+        <field name="supports_idempotency_key">False</field>
+        <field name="supports_async_webhook">False</field>
+        <field name="supports_live_status_check">False</field>
+        <field name="supports_operator_detection">False</field>
+        <field name="supports_bulk_send">True</field>
+    </record>
+</odoo>

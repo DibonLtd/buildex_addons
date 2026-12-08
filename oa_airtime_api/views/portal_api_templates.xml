@@ -1,0 +1,298 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="portal_nav_api" inherit_id="oa_airtime.portal_nav" name="Airtime: Portal Nav API link">
+        <xpath expr="//a[hasclass('oa-nav-end')]" position="before">
+            <a href="/my/api" t-attf-class="#{page_name == 'api' and 'active' or ''}">
+                <t t-call="oa_airtime.portal_icon"><t t-set="icon" t-value="'api'"/></t>API
+            </a>
+        </xpath>
+    </template>
+
+    <template id="portal_api_page" name="Airtime: API">
+        <t t-call="portal.portal_layout">
+            <t t-set="no_breadcrumbs" t-value="True"/>
+            <div class="container oa-portal-wrap">
+                <t t-call="oa_airtime_api.api_docs_style"/>
+                <div class="oa-hero">
+                    <div class="oa-hero-top">
+                        <div class="oa-hero-mark" t-esc="(organization.name or '?')[:1].upper()"/>
+                        <div>
+                            <div class="oa-page-title">API</div>
+                            <div class="oa-subtitle">Connect your own systems to send airtime and follow every send</div>
+                        </div>
+                    </div>
+                    <t t-call="oa_airtime.portal_nav"/>
+                </div>
+
+                <div t-if="error" class="oa-alert oa-alert-error" t-esc="error"/>
+                <div t-if="info == 'key_revoked'" class="oa-alert oa-alert-info">Key revoked. Anything still using it now gets 401 Unauthorized.</div>
+                <div t-if="info == 'key_already_created'" class="oa-alert oa-alert-info">
+                    That key was already created. For safety it's only shown once; if you didn't copy it, revoke it and create another.
+                </div>
+
+                <t t-call="oa_airtime_api.api_docs_get_started"/>
+
+                <div class="oa-card" id="keys">
+                    <div class="oa-card-header">
+                        <span class="oa-card-title">
+                            <t t-call="oa_airtime.portal_icon"><t t-set="icon" t-value="'account'"/></t>API keys
+                        </span>
+                        <span class="oa-hint" t-if="not can_manage">Only an Org Admin can create or revoke keys.</span>
+                    </div>
+                    <div class="oa-card-body" t-if="new_key">
+                        <div class="oa-alert oa-alert-warn" style="display:block;">
+                            <strong>Copy your new key now.</strong> It won't be shown again, and Dibon can't see it either.
+                            <div class="oa-api-code" style="margin-top:10px;background:#fff;">
+                                <code id="oa_api_new_key" t-esc="new_key"/>
+                                <button type="button" class="oa-btn oa-btn-sm oa-btn-primary" data-copy="oa_api_new_key">Copy</button>
+                            </div>
+                            <div class="oa-hint" style="margin-top:8px;">
+                                <t t-esc="new_key_record.name"/> · <t t-esc="', '.join(new_key_record.scope_ids.mapped('code'))"/>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="oa-card-body" t-if="can_manage" style="border-bottom:1px solid var(--oa-line-soft);">
+                        <form action="/my/api/keys" method="post">
+                            <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                            <input type="hidden" name="key_nonce" t-att-value="key_nonce"/>
+                            <div class="oa-form-row" style="margin-bottom:4px;">
+                                <div class="oa-field" style="flex:0 1 360px;">
+                                    <label class="oa-form-label" for="oa_api_key_name">New key name</label>
+                                    <input type="text" name="name" id="oa_api_key_name" class="oa-input" required="required"
+                                           maxlength="64" placeholder="e.g. Payroll system"/>
+                                </div>
+                            </div>
+                            <div class="oa-form-label" style="margin-top:8px;">What it may do</div>
+                            <div class="oa-api-scopes">
+                                <label t-foreach="scopes" t-as="scope">
+                                    <input type="checkbox" t-attf-name="scope_#{scope.code}" value="1"
+                                           t-att-checked="scope.code in default_scopes and 'checked' or None"/>
+                                    <span><t t-esc="scope_help[scope.code]"/><small t-esc="scope.code"/></span>
+                                </label>
+                            </div>
+                            <button type="submit" class="oa-btn oa-btn-primary">Create key</button>
+                        </form>
+                    </div>
+                    <div class="oa-card-body oa-scroll" style="padding:0;">
+                        <table class="oa-table">
+                            <thead>
+                                <tr><th>Name</th><th>Key</th><th>Permissions</th><th>Last used</th><th>Status</th><th t-if="can_manage"/></tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="keys" t-as="key">
+                                    <td>
+                                        <strong t-esc="key.name"/>
+                                        <span class="oa-cell-sub">
+                                            Created <t t-esc="key.create_date" t-options="{'widget': 'date'}"/>
+                                            <t t-if="key.created_by_id"> by <t t-esc="key.created_by_id.name"/></t>
+                                        </span>
+                                    </td>
+                                    <td><span class="oa-api-scope"><t t-esc="key.prefix"/>…</span></td>
+                                    <td><span class="oa-cell-sub" style="margin:0;" t-esc="', '.join(key.scope_ids.mapped('code'))"/></td>
+                                    <td>
+                                        <t t-if="key.last_used_at" t-esc="key.last_used_at" t-options="{'widget': 'datetime', 'format': 'd MMM y, HH:mm'}"/>
+                                        <span t-else="" class="oa-hint">Never</span>
+                                    </td>
+                                    <td>
+                                        <span t-if="key.active" class="oa-badge oa-badge-green">Active</span>
+                                        <span t-else="" class="oa-badge oa-badge-gray">
+                                            Revoked<t t-if="key.revoked_at"> <t t-esc="key.revoked_at" t-options="{'widget': 'date'}"/></t>
+                                        </span>
+                                    </td>
+                                    <td t-if="can_manage" class="oa-num">
+                                        <form t-if="key.active" t-attf-action="/my/api/keys/#{key.id}/revoke" method="post"
+                                              data-confirm="Anything using this key stops working straight away. This can't be undone."
+                                              t-att-data-confirm-title="'Revoke %s?' % key.name" data-confirm-ok="Revoke" data-confirm-danger="1">
+                                            <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                                            <button type="submit" class="oa-btn oa-btn-sm">Revoke</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                                <tr t-if="not keys">
+                                    <td colspan="6" class="oa-empty">No keys yet.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <t t-call="oa_airtime_api.api_docs_reference"/>
+                <t t-call="oa_airtime.portal_confirm_dialog"/>
+            </div>
+            <t t-call="oa_airtime_api.api_docs_script"/>
+        </t>
+    </template>
+    <!-- The docs shared by the portal API page and the super admin docs page. -->
+    <template id="api_docs_style" name="Airtime: API docs style">
+        <style>
+            .oa-api-code{ display:flex; align-items:center; gap:10px; background:var(--oa-soft); border:1px solid var(--oa-line);
+                          border-radius:12px; padding:10px 12px; font-family:ui-monospace, SFMono-Regular, Menlo, monospace;
+                          font-size:.84rem; color:var(--oa-ink); }
+            .oa-api-code code{ flex:1; min-width:0; overflow-wrap:anywhere; background:none; color:inherit; padding:0; }
+            .oa-api-pre{ background:#1f1830; color:#ece6f7; border-radius:12px; padding:12px 14px; margin:8px 0 0;
+                         font-size:.78rem; line-height:1.5; overflow:auto; white-space:pre; }
+            .oa-api-steps{ display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:12px; margin:0 0 16px; }
+            .oa-api-steps div{ background:var(--oa-soft); border-radius:14px; padding:12px 14px; font-size:.84rem; }
+            .oa-api-steps b{ display:block; color:var(--oa-ink); margin-bottom:2px; }
+            .oa-api-ep{ border-top:1px solid var(--oa-line-soft); }
+            .oa-api-ep > summary{ list-style:none; display:flex; align-items:center; gap:10px; padding:11px 20px; cursor:pointer; flex-wrap:wrap; }
+            .oa-api-ep > summary::-webkit-details-marker{ display:none; }
+            .oa-api-ep > summary:hover{ background:var(--oa-soft); }
+            .oa-api-ep[open] > summary{ background:var(--oa-soft); }
+            .oa-api-ep .oa-api-body{ padding:6px 20px 16px; font-size:.86rem; }
+            .oa-api-method{ display:inline-block; min-width:58px; text-align:center; font-weight:800; font-size:.7rem;
+                            letter-spacing:.04em; border-radius:7px; padding:3px 0; }
+            .oa-api-GET{ background:#e5effd; color:#1d5bb8; }
+            .oa-api-POST{ background:#e2f5ea; color:#17773f; }
+            .oa-api-DELETE{ background:#fde4e0; color:#b3311c; }
+            .oa-api-path{ font-family:ui-monospace, SFMono-Regular, Menlo, monospace; font-size:.84rem; color:var(--oa-ink); font-weight:600; }
+            .oa-api-scope{ font-family:ui-monospace, SFMono-Regular, Menlo, monospace; font-size:.72rem; color:var(--oa-muted);
+                           background:var(--oa-soft); border:1px solid var(--oa-line); border-radius:7px; padding:1px 7px; }
+            .oa-api-group{ padding:14px 20px 6px; font-weight:700; color:var(--oa-ink); }
+            .oa-api-group .oa-hint{ display:block; font-weight:500; margin:2px 0 0; }
+            .oa-api-scopes{ display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:8px 16px; margin:6px 0 14px; }
+            .oa-api-scopes label{ display:flex; gap:8px; align-items:flex-start; font-size:.85rem; margin:0; }
+            .oa-api-scopes small{ display:block; color:var(--oa-faint); }
+        </style>
+    </template>
+
+    <template id="api_docs_get_started" name="Airtime: API get started">
+        <div class="oa-card">
+            <div class="oa-card-header">
+                <span class="oa-card-title">
+                    <t t-call="oa_airtime.portal_icon"><t t-set="icon" t-value="'api'"/></t>Get started
+                </span>
+                <span class="oa-hint">REST + JSON, Bearer key auth</span>
+            </div>
+            <div class="oa-card-body">
+                <div class="oa-api-steps">
+                    <div><b>1. Create a key</b><t t-esc="key_step"/></div>
+                    <div><b>2. Import into Postman</b>Download the collection; paste your key into its apiKey variable.</div>
+                    <div><b>3. Send</b>Every money-moving POST needs an Idempotency-Key header, unique per request.</div>
+                </div>
+                <label class="oa-form-label">Base URL</label>
+                <div class="oa-api-code">
+                    <code id="oa_api_base" t-esc="base_url"/>
+                    <button type="button" class="oa-btn oa-btn-sm" data-copy="oa_api_base">Copy</button>
+                </div>
+                <div class="oa-download-row" style="margin-top:14px;gap:10px;display:flex;flex-wrap:wrap;">
+                    <a t-att-href="postman_url" class="oa-btn oa-btn-primary">
+                        <t t-call="oa_airtime.portal_icon"><t t-set="icon" t-value="'download'"/></t>Download Postman collection
+                    </a>
+                    <a href="/api/v1/openapi.json" class="oa-btn" target="_blank">
+                        <t t-call="oa_airtime.portal_icon"><t t-set="icon" t-value="'download'"/></t>OpenAPI file
+                    </a>
+                </div>
+                <div class="oa-hint" style="margin-top:10px;">
+                    Phone numbers can be 07XXXXXXXX, 2547XXXXXXXX or +2547XXXXXXXX; they're returned as 2547XXXXXXXX.
+                    Each key can make 120 requests a minute.
+                </div>
+            </div>
+        </div>
+    </template>
+
+    <template id="api_docs_reference" name="Airtime: API endpoints and webhooks">
+        <div class="oa-card" id="endpoints">
+            <div class="oa-card-header">
+                <span class="oa-card-title">
+                    <t t-call="oa_airtime.portal_icon"><t t-set="icon" t-value="'reports'"/></t>Endpoints
+                </span>
+                <span class="oa-hint">Click one for an example</span>
+            </div>
+            <div style="padding-bottom:6px;">
+                <t t-foreach="groups" t-as="group">
+                    <div class="oa-api-group">
+                        <t t-esc="group['name']"/>
+                        <span class="oa-hint" t-esc="group['description']"/>
+                    </div>
+                    <details class="oa-api-ep" t-foreach="group['endpoints']" t-as="ep">
+                        <summary>
+                            <span t-attf-class="oa-api-method oa-api-#{ep['method']}" t-esc="ep['method']"/>
+                            <span class="oa-api-path" t-esc="ep['path']"/>
+                            <span class="oa-muted oa-grow" t-esc="ep['summary']"/>
+                            <span t-if="ep['scope']" class="oa-api-scope" t-esc="ep['scope']"/>
+                        </summary>
+                        <div class="oa-api-body">
+                            <p t-if="ep['description']" style="margin:0 0 8px;" t-esc="ep['description']"/>
+                            <div t-if="ep['idempotent']" class="oa-hint" style="margin:0 0 6px;">Needs an Idempotency-Key header.</div>
+                            <t t-if="ep['example']">
+                                <div class="oa-form-label" style="margin-top:8px;">Example body</div>
+                                <pre class="oa-api-pre" t-esc="ep['example']"/>
+                            </t>
+                            <div class="oa-form-label" style="margin-top:10px;">curl</div>
+                            <pre class="oa-api-pre" t-esc="ep['curl']"/>
+                            <div class="oa-hint" style="margin-top:8px;">
+                                Responses: <t t-esc="', '.join('%s %s' % r for r in ep['responses'])"/>
+                            </div>
+                        </div>
+                    </details>
+                </t>
+            </div>
+        </div>
+
+        <div class="oa-card" id="webhooks">
+            <div class="oa-card-header">
+                <span class="oa-card-title">
+                    <t t-call="oa_airtime.portal_icon"><t t-set="icon" t-value="'refresh'"/></t>Checking a webhook's signature
+                </span>
+            </div>
+            <div class="oa-card-body">
+                <p style="margin:0 0 6px;font-size:.86rem;">
+                    Subscribe with <code>POST /webhooks/subscriptions</code> and keep the secret it returns. Each event
+                    arrives with <code>X-OA-Signature: t=…,v1=…</code>; accept it only if this matches:
+                </p>
+                <pre class="oa-api-pre">import hashlib, hmac
+
+def is_genuine(raw_body: bytes, signature_header: str, secret: str) -> bool:
+    parts = dict(item.split("=", 1) for item in signature_header.split(","))
+    expected = hmac.new(secret.encode(), f"{parts['t']}.".encode() + raw_body, hashlib.sha256).hexdigest()
+    return hmac.compare_digest(expected, parts["v1"])</pre>
+            </div>
+        </div>
+    </template>
+
+    <template id="api_docs_script" name="Airtime: API copy buttons">
+    <script>
+    document.querySelectorAll('[data-copy]').forEach(function(btn){
+        btn.addEventListener('click', function(){
+            var text = document.getElementById(btn.getAttribute('data-copy')).textContent;
+            var done = function(){ var label = btn.textContent; btn.textContent = 'Copied'; setTimeout(function(){ btn.textContent = label; }, 1500); };
+            if (navigator.clipboard) { navigator.clipboard.writeText(text).then(done); }
+            else {
+                var area = document.createElement('textarea'); area.value = text; document.body.appendChild(area);
+                area.select(); document.execCommand('copy'); area.remove(); done();
+            }
+        });
+    });
+    </script>
+    </template>
+
+    <template id="api_docs_admin_page" name="Airtime: API docs for super admins">
+        <t t-call="portal.portal_layout">
+            <t t-set="no_breadcrumbs" t-value="True"/>
+            <div class="container oa-portal-wrap">
+                <t t-call="oa_airtime.portal_style"/>
+                <t t-call="oa_airtime_api.api_docs_style"/>
+                <div class="oa-hero">
+                    <div class="oa-hero-top">
+                        <div class="oa-hero-mark">A</div>
+                        <div>
+                            <div class="oa-page-title">API documentation</div>
+                            <div class="oa-subtitle">What clients see on their API page, for every organization</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="oa-alert oa-alert-info">
+                    <div>
+                        You're viewing this as a super admin. Clients' Org Admins manage their own keys on the portal's API page;
+                        to see, revoke or create keys for any organization, use
+                        <a t-att-href="keys_url">API Keys</a> or <a t-att-href="new_key_url">New API Key</a> in the backend.
+                    </div>
+                </div>
+                <t t-call="oa_airtime_api.api_docs_get_started"/>
+                <t t-call="oa_airtime_api.api_docs_reference"/>
+            </div>
+            <t t-call="oa_airtime_api.api_docs_script"/>
+        </t>
+    </template>
+</odoo>

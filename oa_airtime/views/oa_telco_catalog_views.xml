@@ -1,0 +1,182 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_oa_telco_aggregator_list" model="ir.ui.view">
+        <field name="name">oa.telco.aggregator.list</field>
+        <field name="model">oa.telco.aggregator</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="code"/>
+                <field name="name"/>
+                <field name="adapter_model"/>
+                <field name="active"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_oa_telco_aggregator_form" model="ir.ui.view">
+        <field name="name">oa.telco.aggregator.form</field>
+        <field name="model">oa.telco.aggregator</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="name"/>
+                            <field name="code"/>
+                            <field name="adapter_model"/>
+                            <field name="active"/>
+                        </group>
+                        <group>
+                            <field name="supports_idempotency_key"/>
+                            <field name="supports_async_webhook"/>
+                            <field name="supports_live_status_check"/>
+                            <field name="supports_operator_detection"/>
+                            <field name="supports_bulk_send"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="action_oa_telco_aggregator" model="ir.actions.act_window">
+        <field name="name">Telco Aggregators</field>
+        <field name="res_model">oa.telco.aggregator</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="view_oa_telco_credential_list" model="ir.ui.view">
+        <field name="name">oa.telco.credential.list</field>
+        <field name="model">oa.telco.credential</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="aggregator_id"/>
+                <field name="environment"/>
+                <field name="priority"/>
+                <field name="active"/>
+                <field name="has_credentials" string="Keys Set"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_oa_telco_credential_form" model="ir.ui.view">
+        <field name="name">oa.telco.credential.form</field>
+        <field name="model">oa.telco.credential</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_check_account" type="object" string="Check Account"
+                            class="btn-primary" invisible="not has_credentials"/>
+                </header>
+                <sheet>
+                    <widget name="web_ribbon" title="LIVE" bg_color="text-bg-danger"
+                            invisible="environment != 'live'"/>
+                    <group>
+                        <group string="Aggregator">
+                            <field name="aggregator_id"/>
+                                        <field name="environment" widget="radio"/>
+                            <field name="priority"/>
+                            <field name="active"/>
+                        </group>
+                        <group string="Keys">
+                            <field name="has_credentials" string="Keys Set"/>
+                            <field name="username_input"
+                                   placeholder="Leave blank to keep the current username"/>
+                            <field name="api_key_input" password="True"
+                                   placeholder="Leave blank to keep the current API key"/>
+                            <div colspan="2" class="text-muted">
+                                Keys are encrypted on save and never shown again. Use the
+                                "sandbox" username with a Sandbox key, or your app username with a
+                                Live key.
+                            </div>
+                        </group>
+                    </group>
+                    <group string="Float Alert" invisible="environment != 'live'">
+                        <group>
+                            <field name="low_float_threshold"/>
+                            <field name="low_float_alerted" invisible="not low_float_alerted"/>
+                        </group>
+                        <group>
+                            <field name="last_balance"/>
+                            <field name="last_balance_checked_at"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_oa_telco_credential" model="ir.actions.act_window">
+        <field name="name">Telco Credentials</field>
+        <field name="res_model">oa.telco.credential</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="view_oa_telco_operator_list" model="ir.ui.view">
+        <field name="name">oa.telco.operator.list</field>
+        <field name="model">oa.telco.operator</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="code"/>
+                <field name="country_code"/>
+                <field name="product_count"/>
+                <field name="prefix_count"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Products and prefixes live inside their operator, with the operator's country filled in. -->
+    <record id="view_oa_telco_operator_form" model="ir.ui.view">
+        <field name="name">oa.telco.operator.form</field>
+        <field name="model">oa.telco.operator</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name" placeholder="e.g. Safaricom"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="code"/>
+                            <field name="country_code"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Products" name="products">
+                            <field name="product_ids" context="{'default_country_code': country_code}">
+                                <list editable="bottom">
+                                    <field name="code"/>
+                                    <field name="name"/>
+                                    <field name="product_type"/>
+                                    <field name="currency_id"/>
+                                    <field name="denomination_amount"/>
+                                    <field name="min_amount"/>
+                                    <field name="max_amount"/>
+                                    <field name="country_code" column_invisible="True"/>
+                                    <field name="active" widget="boolean_toggle"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Prefixes" name="prefixes">
+                            <field name="prefix_ids" context="{'default_country_code': country_code}">
+                                <list editable="bottom">
+                                    <field name="prefix" placeholder="e.g. 25470"/>
+                                    <field name="country_code" column_invisible="True"/>
+                                </list>
+                            </field>
+                            <div class="text-muted">
+                                A number is matched to this operator when it starts with one of these prefixes,
+                                written in international form without the plus (254 for Kenya).
+                            </div>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_oa_telco_operator" model="ir.actions.act_window">
+        <field name="name">Operators</field>
+        <field name="res_model">oa.telco.operator</field>
+        <field name="view_mode">list,form</field>
+    </record>
+</odoo>

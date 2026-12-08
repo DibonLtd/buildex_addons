@@ -1,0 +1,203 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="mail_template_oa_new_member" model="mail.template">
+        <field name="name">Airtime: New Organization Member</field>
+        <field name="model_id" ref="model_oa_organization_member"/>
+        <field name="subject">You've been added to {{ object.organization_id.name }}</field>
+        <field name="use_default_to" eval="False"/>
+        <field name="email_to">{{ object.user_id.email }}</field>
+        <field name="body_html" type="html">
+            <div style="margin: 0px; padding: 0px;">
+                <p>Hi <t t-out="object.user_id.name"/>,</p>
+                <p>
+                    You've been added to <strong t-out="object.organization_id.name"/> on the Airtime
+                    Disbursement Platform as a
+                    <strong t-out="dict(object._fields['role'].selection).get(object.role)"/>.
+                </p>
+                <p>You can access your organization's wallet and disbursement history from your portal:</p>
+                <p><a t-attf-href="{{ object.get_base_url() }}/my/wallet">Go to my wallet</a></p>
+                <p>If you weren't expecting this, please contact your administrator.</p>
+            </div>
+        </field>
+    </record>
+
+    <record id="mail_template_oa_batch_completed" model="mail.template">
+        <field name="name">Airtime: Disbursement Batch Completed</field>
+        <field name="model_id" ref="model_oa_disbursement_batch"/>
+        <field name="subject">Batch {{ object.name }} completed</field>
+        <field name="use_default_to" eval="False"/>
+        <field name="email_to">{{ object.requested_by_id.email }}</field>
+        <field name="body_html" type="html">
+            <div style="margin: 0px; padding: 0px;">
+                <p>Hi <t t-out="object.requested_by_id.name"/>,</p>
+                <p>
+                    Batch <strong t-out="object.name"/> for <t t-out="object.organization_id.name"/> finished
+                    with status <strong t-out="object.state"/>: <t t-out="object.success_count"/> succeeded,
+                    <t t-out="object.failed_count"/> failed, out of <t t-out="object.total_lines"/> total lines.
+                </p>
+            </div>
+        </field>
+    </record>
+
+    <record id="mail_template_oa_batch_failed" model="mail.template">
+        <field name="name">Airtime: Disbursement Batch Failed</field>
+        <field name="model_id" ref="model_oa_disbursement_batch"/>
+        <field name="subject">Batch {{ object.name }} failed</field>
+        <field name="use_default_to" eval="False"/>
+        <field name="email_to">{{ object.requested_by_id.email }}</field>
+        <field name="body_html" type="html">
+            <div style="margin: 0px; padding: 0px;">
+                <p>Hi <t t-out="object.requested_by_id.name"/>,</p>
+                <p>
+                    Batch <strong t-out="object.name"/> for <t t-out="object.organization_id.name"/> failed —
+                    all reserved funds have already been refunded to the organization's wallet.
+                </p>
+            </div>
+        </field>
+    </record>
+
+    <record id="mail_template_oa_batch_awaiting_approval" model="mail.template">
+        <field name="name">Airtime: Send Awaiting Approval</field>
+        <field name="model_id" ref="model_oa_disbursement_batch"/>
+        <field name="subject">Send {{ object.name }} needs your approval</field>
+        <field name="use_default_to" eval="False"/>
+        <field name="email_to">{{ object.approval_email_to }}</field>
+        <field name="body_html" type="html">
+            <div style="margin: 0px; padding: 0px;">
+                <p>
+                    <t t-out="object.requested_by_id.name"/> wants to send
+                    <strong t-out="format_amount(object.total_amount, object.currency_id)"/> of airtime
+                    to <t t-out="object.total_lines"/> recipient(s) for <t t-out="object.organization_id.name"/>.
+                    Nothing is sent until someone approves it.
+                </p>
+                <p><a t-attf-href="{{ object.get_base_url() }}/my/approvals">Review it</a></p>
+            </div>
+        </field>
+    </record>
+
+    <record id="mail_template_oa_batch_rejected" model="mail.template">
+        <field name="name">Airtime: Send Rejected</field>
+        <field name="model_id" ref="model_oa_disbursement_batch"/>
+        <field name="subject">Send {{ object.name }} was rejected</field>
+        <field name="use_default_to" eval="False"/>
+        <field name="email_to">{{ object.requested_by_id.email }}</field>
+        <field name="body_html" type="html">
+            <div style="margin: 0px; padding: 0px;">
+                <p>Hi <t t-out="object.requested_by_id.name"/>,</p>
+                <p>
+                    <t t-out="object.rejected_by_id.name"/> rejected send <strong t-out="object.name"/>.
+                    No airtime was sent and no units were used.
+                </p>
+                <p t-if="object.rejection_reason">Reason: <t t-out="object.rejection_reason"/></p>
+            </div>
+        </field>
+    </record>
+
+    <record id="mail_template_oa_topup_requested" model="mail.template">
+        <field name="name">Airtime: Top-Up Request Awaiting Approval</field>
+        <field name="model_id" ref="model_oa_wallet_topup"/>
+        <field name="subject">{{ object.organization_id.name }} requested a top-up of {{ format_amount(object.amount, object.currency_id) }}</field>
+        <field name="use_default_to" eval="False"/>
+        <field name="email_to">{{ object.super_admin_email_to }}</field>
+        <field name="body_html" type="html">
+            <div style="margin: 0px; padding: 0px;">
+                <p>
+                    <t t-out="object.requested_by_id.name"/> from <strong t-out="object.organization_id.name"/>
+                    requested <strong t-out="format_amount(object.amount, object.currency_id)"/> of units,
+                    quoting payment reference <strong t-out="object.payment_reference"/>.
+                </p>
+                <p>Check the payment has arrived, then approve or reject it under Airtime Disbursement → Approvals → Top-Up Requests.</p>
+            </div>
+        </field>
+    </record>
+
+    <record id="mail_template_oa_topup_succeeded" model="mail.template">
+        <field name="name">Airtime: Wallet Top-Up Approved</field>
+        <field name="model_id" ref="model_oa_wallet_topup"/>
+        <field name="subject">Top-up of {{ format_amount(object.amount, object.currency_id) }} added to your wallet</field>
+        <field name="use_default_to" eval="False"/>
+        <field name="email_to">{{ ','.join(object.organization_id.member_ids.filtered(lambda m: m.role == 'org_admin').mapped('user_id.email')) }}</field>
+        <field name="body_html" type="html">
+            <div style="margin: 0px; padding: 0px;">
+                <p>
+                    A top-up of <strong t-out="format_amount(object.amount, object.currency_id)"/> for
+                    <t t-out="object.organization_id.name"/> (payment reference
+                    <t t-out="object.payment_reference"/>) was approved and is now available in the wallet.
+                </p>
+            </div>
+        </field>
+    </record>
+
+    <record id="mail_template_oa_topup_failed" model="mail.template">
+        <field name="name">Airtime: Wallet Top-Up Rejected</field>
+        <field name="model_id" ref="model_oa_wallet_topup"/>
+        <field name="subject">Top-up of {{ format_amount(object.amount, object.currency_id) }} was rejected</field>
+        <field name="use_default_to" eval="False"/>
+        <field name="email_to">{{ ','.join(object.organization_id.member_ids.filtered(lambda m: m.role == 'org_admin').mapped('user_id.email')) }}</field>
+        <field name="body_html" type="html">
+            <div style="margin: 0px; padding: 0px;">
+                <p>
+                    A top-up of <strong t-out="format_amount(object.amount, object.currency_id)"/> for
+                    <t t-out="object.organization_id.name"/> (payment reference
+                    <t t-out="object.payment_reference"/>) was rejected. No units were added to the wallet.
+                </p>
+                <p t-if="object.rejection_reason">Reason: <t t-out="object.rejection_reason"/></p>
+            </div>
+        </field>
+    </record>
+
+    <record id="mail_template_oa_reconciliation_mismatch" model="mail.template">
+        <field name="name">Airtime: Reconciliation Mismatch Needs Review</field>
+        <field name="model_id" ref="model_oa_reconciliation_mismatch"/>
+        <field name="subject">Reconciliation mismatch needs manual review</field>
+        <field name="use_default_to" eval="False"/>
+        <field name="email_to">{{ ','.join(object.line_id.organization_id.member_ids.filtered(lambda m: m.role == 'finance').mapped('user_id.email')) }}</field>
+        <field name="body_html" type="html">
+            <div style="margin: 0px; padding: 0px;">
+                <p>
+                    A reconciliation mismatch of type <strong t-out="object.mismatch_type"/>
+                    (amount at risk: <t t-if="object.line_id" t-out="format_amount(object.amount_at_risk, object.line_id.organization_id.currency_id)"/><t t-else="" t-out="object.amount_at_risk"/>) requires manual review for
+                    <t t-out="object.line_id.organization_id.name or 'an unmatched statement row'"/>.
+                </p>
+            </div>
+        </field>
+    </record>
+
+    <record id="mail_template_oa_low_balance" model="mail.template">
+        <field name="name">Airtime: Low Wallet Balance</field>
+        <field name="model_id" ref="model_oa_organization"/>
+        <field name="subject">{{ object.name }}: wallet balance is low</field>
+        <field name="use_default_to" eval="False"/>
+        <field name="email_to">{{ object.low_balance_email_to }}</field>
+        <field name="body_html" type="html">
+            <div style="margin: 0px; padding: 0px;">
+                <p>
+                    The airtime wallet for <strong t-out="object.name"/> has
+                    <strong t-out="format_amount(object.wallet_id.available_balance, object.currency_id)"/>
+                    available, below your alert level of
+                    <t t-out="format_amount(object.low_balance_threshold, object.currency_id)"/>.
+                </p>
+                <p>Sends will fail once it runs out. Request a top-up to keep sending:</p>
+                <p><a t-attf-href="{{ object.get_base_url() }}/my/wallet">Go to my wallet</a></p>
+            </div>
+        </field>
+    </record>
+
+    <record id="mail_template_oa_low_float" model="mail.template">
+        <field name="name">Airtime: Low Aggregator Float</field>
+        <field name="model_id" ref="model_oa_telco_credential"/>
+        <field name="subject">{{ object.aggregator_id.name }} float is low: {{ object.last_balance }}</field>
+        <field name="use_default_to" eval="False"/>
+        <field name="email_to">{{ object.super_admin_email_to }}</field>
+        <field name="body_html" type="html">
+            <div style="margin: 0px; padding: 0px;">
+                <p>
+                    The <strong t-out="object.aggregator_id.name"/> account balance is
+                    <strong t-out="object.last_balance"/>, below the alert level of
+                    <t t-out="object.low_float_threshold"/>.
+                </p>
+                <p>When it runs out, every organization's sends fail. Top up the aggregator account.</p>
+            </div>
+        </field>
+    </record>
+</odoo>

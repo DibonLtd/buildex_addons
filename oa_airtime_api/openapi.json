@@ -1,0 +1,777 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Airtime Disbursement Platform API",
+    "version": "1.0",
+    "description": "Send airtime from your organization's wallet, check balances and top-ups, and get told when sends finish. Authenticate with Authorization: Bearer <api key>; each key only has the permissions it was created with. Every request that moves money (POST) needs an Idempotency-Key header: a unique value per request, such as a UUID. Sending the same key and body again returns the first result instead of sending twice. Phone numbers can be written 07XXXXXXXX, 2547XXXXXXXX or +2547XXXXXXXX; they are stored and returned as 2547XXXXXXXX. Each key can make 120 requests a minute.\n"
+  },
+  "servers": [
+    {
+      "url": "/api/v1"
+    }
+  ],
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "tags": [
+    {
+      "name": "Sending",
+      "description": "Send airtime to one number or many, and follow each send."
+    },
+    {
+      "name": "Wallet",
+      "description": "Balance, top-up requests and the ledger behind them."
+    },
+    {
+      "name": "Webhooks",
+      "description": "Get a signed HTTP call when a send or a number finishes."
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    },
+    "schemas": {
+      "Batch": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "pending_approval",
+              "validating",
+              "ready",
+              "processing",
+              "completed",
+              "completed_with_errors",
+              "failed",
+              "rejected",
+              "cancelled"
+            ]
+          },
+          "dry_run": {
+            "type": "boolean"
+          },
+          "source": {
+            "type": "string"
+          },
+          "total_lines": {
+            "type": "integer"
+          },
+          "success_count": {
+            "type": "integer"
+          },
+          "failed_count": {
+            "type": "integer"
+          },
+          "total_amount": {
+            "type": "number"
+          },
+          "currency": {
+            "type": "string"
+          }
+        }
+      },
+      "Line": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "batch_id": {
+            "type": "integer"
+          },
+          "msisdn": {
+            "type": "string"
+          },
+          "product_id": {
+            "type": "integer"
+          },
+          "requested_amount": {
+            "type": "number"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "invalid",
+              "duplicate",
+              "pending",
+              "processing",
+              "retrying",
+              "pending_reconciliation",
+              "success",
+              "failed",
+              "reversed"
+            ]
+          },
+          "retry_count": {
+            "type": "integer"
+          },
+          "error_code": {
+            "type": "string",
+            "nullable": true
+          },
+          "error_message": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "Topup": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "amount": {
+            "type": "number"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "payment_reference": {
+            "type": "string",
+            "description": "The client's proof of payment, e.g. an M-Pesa code."
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "approved",
+              "rejected"
+            ],
+            "description": "Units are added only once a super admin approves."
+          },
+          "rejection_reason": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "paths": {
+    "/disbursements/single": {
+      "post": {
+        "tags": [
+          "Sending"
+        ],
+        "summary": "Send airtime to one number",
+        "description": "Creates a send for one number and starts it straight away (unless your organization needs approval for it). The response comes back with state processing; the airtime itself usually goes out within seconds. Use dry_run to check a request without sending anything.\n",
+        "x-scope": "disbursements:write",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "msisdn",
+                  "requested_amount"
+                ],
+                "properties": {
+                  "msisdn": {
+                    "type": "string",
+                    "description": "07XXXXXXXX, 2547XXXXXXXX or +2547XXXXXXXX; stored and returned as 2547XXXXXXXX."
+                  },
+                  "product_id": {
+                    "type": "integer"
+                  },
+                  "product_code": {
+                    "type": "string",
+                    "description": "Use this or product_id, e.g. AIRTIME_SAFARICOM_KE."
+                  },
+                  "requested_amount": {
+                    "type": "number"
+                  },
+                  "request_currency": {
+                    "type": "string"
+                  },
+                  "dry_run": {
+                    "type": "boolean"
+                  }
+                }
+              },
+              "example": {
+                "msisdn": "0712345678",
+                "product_code": "AIRTIME_SAFARICOM_KE",
+                "requested_amount": 50
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Batch"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Idempotent replay",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Batch"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Idempotency conflict/in-progress",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "insufficient_funds: the wallet can't cover this send; nothing was created or sent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/disbursements/batches": {
+      "post": {
+        "tags": [
+          "Sending"
+        ],
+        "summary": "Send airtime to many numbers",
+        "description": "One send for many numbers, checked and charged together. The same number twice in one request is rejected with duplicate_msisdn.\n",
+        "x-scope": "disbursements:write",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "dry_run",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "lines": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "msisdn": {
+                          "type": "string",
+                          "description": "07XXXXXXXX, 2547XXXXXXXX or +2547XXXXXXXX; stored and returned as 2547XXXXXXXX. The same number twice in one batch is rejected (duplicate_msisdn)."
+                        },
+                        "product_id": {
+                          "type": "integer"
+                        },
+                        "product_code": {
+                          "type": "string"
+                        },
+                        "requested_amount": {
+                          "type": "number"
+                        },
+                        "request_currency": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "example": {
+                "lines": [
+                  {
+                    "msisdn": "0712345678",
+                    "product_code": "AIRTIME_SAFARICOM_KE",
+                    "requested_amount": 50
+                  },
+                  {
+                    "msisdn": "+254733123456",
+                    "product_code": "AIRTIME_AIRTEL_KE",
+                    "requested_amount": 100
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Batch"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "duplicate_msisdn or invalid_request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "insufficient_funds: the wallet can't cover this send; nothing was created or sent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Sending"
+        ],
+        "summary": "List your latest sends",
+        "description": "The 100 most recent, newest first.",
+        "x-scope": "disbursements:read",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/disbursements/batches/{id}": {
+      "get": {
+        "tags": [
+          "Sending"
+        ],
+        "summary": "Get a send",
+        "description": "Its state and how many numbers have succeeded or failed so far.",
+        "x-scope": "disbursements:read",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Batch"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      }
+    },
+    "/disbursements/batches/{id}/cancel": {
+      "post": {
+        "tags": [
+          "Sending"
+        ],
+        "summary": "Cancel a send before it starts",
+        "x-scope": "disbursements:write",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/disbursements/batches/{id}/lines": {
+      "get": {
+        "tags": [
+          "Sending"
+        ],
+        "summary": "List the numbers in a send",
+        "description": "Each number's state, and the error if it failed.",
+        "x-scope": "disbursements:read",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/disbursements/lines/{id}": {
+      "get": {
+        "tags": [
+          "Sending"
+        ],
+        "summary": "Get one number's result",
+        "x-scope": "disbursements:read",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Line"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/disbursements/lines/{id}/retry": {
+      "post": {
+        "tags": [
+          "Sending"
+        ],
+        "summary": "Retry a failed or pending number",
+        "x-scope": "disbursements:write",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/wallet/balance": {
+      "get": {
+        "tags": [
+          "Wallet"
+        ],
+        "summary": "Get your wallet balance",
+        "description": "available_balance is what you can send now; reserved_balance is held for sends in progress.",
+        "x-scope": "wallet:read",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/wallet/topups": {
+      "post": {
+        "tags": [
+          "Wallet"
+        ],
+        "summary": "Request a top-up",
+        "description": "Quote the payment you made to Dibon; the units are added once a super admin confirms it arrived.",
+        "x-scope": "wallet:write",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "amount",
+                  "payment_reference"
+                ],
+                "properties": {
+                  "amount": {
+                    "type": "number"
+                  },
+                  "currency": {
+                    "type": "string"
+                  },
+                  "payment_reference": {
+                    "type": "string"
+                  },
+                  "note": {
+                    "type": "string"
+                  }
+                }
+              },
+              "example": {
+                "amount": 5000,
+                "payment_reference": "SJK4H7Q2XY",
+                "note": "October float"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Topup"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/wallet/topups/{id}": {
+      "get": {
+        "tags": [
+          "Wallet"
+        ],
+        "summary": "Get a top-up request",
+        "x-scope": "wallet:read",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Topup"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/wallet/ledger-entries": {
+      "get": {
+        "tags": [
+          "Wallet"
+        ],
+        "summary": "List ledger entries",
+        "description": "The 200 most recent entries behind your balance.",
+        "x-scope": "ledger:read",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/wallet/ledger-moves/{id}": {
+      "get": {
+        "tags": [
+          "Wallet"
+        ],
+        "summary": "Get a ledger move and its entries",
+        "x-scope": "ledger:read",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/webhooks/subscriptions": {
+      "post": {
+        "tags": [
+          "Webhooks"
+        ],
+        "summary": "Subscribe a URL to events",
+        "description": "Events: batch.completed (finished; some numbers may have failed), batch.failed (every number failed), line.succeeded, line.failed. Each call is a JSON POST of {id, type, created_at, data} with the header X-OA-Signature: t=<unix time>,v1=<hex>, where v1 is the HMAC-SHA256 of \"<t>.<raw body>\" with your subscription's secret. The secret is returned only in this response. Failed deliveries are retried after 1, 5, 30, 120 and 720 minutes.\n",
+        "x-scope": "webhooks:manage",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "target_url"
+                ],
+                "properties": {
+                  "target_url": {
+                    "type": "string"
+                  },
+                  "event_codes": {
+                    "type": "string",
+                    "description": "Comma-separated event types, or * for all (the default)."
+                  }
+                }
+              },
+              "example": {
+                "target_url": "https://example.com/airtime-webhook",
+                "event_codes": "batch.completed,batch.failed"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created"
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Webhooks"
+        ],
+        "summary": "List your webhook subscriptions",
+        "x-scope": "webhooks:manage",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/webhooks/subscriptions/{id}": {
+      "delete": {
+        "tags": [
+          "Webhooks"
+        ],
+        "summary": "Delete a webhook subscription",
+        "x-scope": "webhooks:manage",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    }
+  }
+}

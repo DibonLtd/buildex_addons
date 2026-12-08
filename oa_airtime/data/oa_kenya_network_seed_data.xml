@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- res.currency ships most non-EU/US currencies inactive by default, KES included -->
+    <function model="res.currency" name="write">
+        <value model="res.currency" eval="[ref('base.KES')]"/>
+        <value eval="{'active': True}"/>
+    </function>
+
+    <record id="operator_safaricom" model="oa.telco.operator">
+        <field name="name">Safaricom</field>
+        <field name="code">SAFARICOM_KE</field>
+        <field name="country_code">KE</field>
+    </record>
+    <record id="operator_airtel" model="oa.telco.operator">
+        <field name="name">Airtel</field>
+        <field name="code">AIRTEL_KE</field>
+        <field name="country_code">KE</field>
+    </record>
+    <record id="operator_telkom" model="oa.telco.operator">
+        <field name="name">Telkom</field>
+        <field name="code">TELKOM_KE</field>
+        <field name="country_code">KE</field>
+    </record>
+
+    <!-- Representative starter prefix map (254 + leading digits) — not exhaustive, extend via the UI -->
+    <record id="prefix_ke_saf_70" model="oa.msisdn.prefix.map">
+        <field name="prefix">25470</field>
+        <field name="operator_id" ref="operator_safaricom"/>
+        <field name="country_code">KE</field>
+    </record>
+    <record id="prefix_ke_saf_71" model="oa.msisdn.prefix.map">
+        <field name="prefix">25471</field>
+        <field name="operator_id" ref="operator_safaricom"/>
+        <field name="country_code">KE</field>
+    </record>
+    <record id="prefix_ke_saf_72" model="oa.msisdn.prefix.map">
+        <field name="prefix">25472</field>
+        <field name="operator_id" ref="operator_safaricom"/>
+        <field name="country_code">KE</field>
+    </record>
+    <record id="prefix_ke_saf_74" model="oa.msisdn.prefix.map">
+        <field name="prefix">25474</field>
+        <field name="operator_id" ref="operator_safaricom"/>
+        <field name="country_code">KE</field>
+    </record>
+    <record id="prefix_ke_saf_79" model="oa.msisdn.prefix.map">
+        <field name="prefix">25479</field>
+        <field name="operator_id" ref="operator_safaricom"/>
+        <field name="country_code">KE</field>
+    </record>
+    <record id="prefix_ke_airtel_73" model="oa.msisdn.prefix.map">
+        <field name="prefix">25473</field>
+        <field name="operator_id" ref="operator_airtel"/>
+        <field name="country_code">KE</field>
+    </record>
+    <record id="prefix_ke_airtel_75" model="oa.msisdn.prefix.map">
+        <field name="prefix">25475</field>
+        <field name="operator_id" ref="operator_airtel"/>
+        <field name="country_code">KE</field>
+    </record>
+    <record id="prefix_ke_airtel_78" model="oa.msisdn.prefix.map">
+        <field name="prefix">25478</field>
+        <field name="operator_id" ref="operator_airtel"/>
+        <field name="country_code">KE</field>
+    </record>
+    <record id="prefix_ke_telkom_77" model="oa.msisdn.prefix.map">
+        <field name="prefix">25477</field>
+        <field name="operator_id" ref="operator_telkom"/>
+        <field name="country_code">KE</field>
+    </record>
+
+    <record id="product_airtime_safaricom" model="oa.telco.product">
+        <field name="name">Safaricom Airtime</field>
+        <field name="code">AIRTIME_SAFARICOM_KE</field>
+        <field name="operator_id" ref="operator_safaricom"/>
+        <field name="product_type">airtime</field>
+        <field name="country_code">KE</field>
+        <field name="currency_id" ref="base.KES"/>
+        <field name="min_amount">5</field>
+        <field name="max_amount">10000</field>
+    </record>
+    <record id="product_airtime_airtel" model="oa.telco.product">
+        <field name="name">Airtel Airtime</field>
+        <field name="code">AIRTIME_AIRTEL_KE</field>
+        <field name="operator_id" ref="operator_airtel"/>
+        <field name="product_type">airtime</field>
+        <field name="country_code">KE</field>
+        <field name="currency_id" ref="base.KES"/>
+        <field name="min_amount">5</field>
+        <field name="max_amount">10000</field>
+    </record>
+    <record id="product_airtime_telkom" model="oa.telco.product">
+        <field name="name">Telkom Airtime</field>
+        <field name="code">AIRTIME_TELKOM_KE</field>
+        <field name="operator_id" ref="operator_telkom"/>
+        <field name="product_type">airtime</field>
+        <field name="country_code">KE</field>
+        <field name="currency_id" ref="base.KES"/>
+        <field name="min_amount">5</field>
+        <field name="max_amount">10000</field>
+    </record>
+</odoo>
